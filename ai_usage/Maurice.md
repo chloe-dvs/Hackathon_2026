@@ -8,3 +8,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : alignement du chargement sur les en-têtes réels du kit, model.py racine pour run.py, requirements exacts | src/data.py, src/model.py, model.py, requirements*.txt, tests/ |
 | 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code et analyse : script de CV par station et de soumission (src/cv.py), baseline M3 sur le jeu complet | src/cv.py |
 | 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : point d'entrée TARGET_WEIGHTS (nettoyage de la cible dans fit et dans chaque pli de CV), tests | src/model.py, src/validation.py, src/cv.py, tests/ |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Soumission Kaggle de la baseline (CLI, sur accord de Bastien) et ligne du journal des soumissions | docs/SOUMISSIONS.md |
