@@ -1,5 +1,6 @@
 # À aligner sur les dépendances imposées par le README du kit Kaggle (onglet Data).
 # Versions vérifiées localement le 2026-12-14 : numpy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0.
+kagglehub
 numpy
 pandas
 scikit-learn

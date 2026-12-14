@@ -37,6 +37,20 @@ pip install -r requirements.txt
 python -m pytest tests
 ```
 
+### Données Kaggle
+
+Slug de la compétition : `hackathon-2-ia-2026`. Il faut un compte Kaggle ayant rejoint la compétition, et un jeton d'API (`~/.kaggle/kaggle.json` ou variables `KAGGLE_USERNAME` / `KAGGLE_KEY`, jamais dans le dépôt).
+
+```python
+import kagglehub
+
+# Télécharge la dernière version des fichiers de la compétition (dont code_kit/)
+path = kagglehub.competition_download('hackathon-2-ia-2026')
+print("Path to competition files:", path)
+```
+
+Copier ou lier ensuite les fichiers dans `data/raw/` (non versionné).
+
 Placer les données Kaggle dans `data/raw/` (jamais committées), dont `code_kit/`. Le format des dossiers, la sortie de `predict` et les dépendances doivent être alignés sur `code_kit/README.md`.
 
 ## Branches
