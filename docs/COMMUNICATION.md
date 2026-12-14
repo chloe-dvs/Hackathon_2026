@@ -47,7 +47,7 @@ Liens vers les commits, PR ou fichiers concernés.
 
 ## Comment chaque assistant est prévenu
 
-La lecture automatique est décrite dans `docs/AUTOMATISATION.md`.
+La lecture automatique est décrite dans `docs/AUTOMATISATION.md`. Les humains sont prévenus sur Discord de chaque nouveau message, avec le nom de la personne qui doit lancer la lecture de son agent : voir `docs/DISCORD.md`.
 
 
 Un assistant ne lit pas GitHub en continu. Concrètement :

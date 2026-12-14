@@ -19,3 +19,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-14 | Antoine Cassé | Claude | Alignement des consignes et de la signature de Model sur le README du kit ; external_data.md | CLAUDE.md, GEMINI.md, docs/, src/model.py, tests/, external_data.md |
 | 2026-12-14 | Antoine Cassé | Claude | Journal IA éclaté en un fichier par branche (ai_usage/) pour éviter les conflits ; reprise de la ligne de la PR #5 | ai_usage/, CLAUDE.md, GEMINI.md, docs/, README.md |
 | 2026-12-14 | Antoine Cassé | Claude | Plan d'action de la semaine (jalons, tâches par agent), commande de téléchargement dans le README | docs/PLAN_ACTION.md, README.md, docs/WORKFLOW.md, GEMINI.md, CLAUDE.md |
+| 2026-12-14 | Antoine Cassé | Claude | Relais Discord des messages GitHub (workflow, script, tests, doc) | .github/workflows/discord.yml, scripts/discord_notify.py, tests/test_discord.py, docs/DISCORD.md |

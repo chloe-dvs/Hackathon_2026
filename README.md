@@ -23,6 +23,7 @@ Plan de la semaine : [docs/PLAN_ACTION.md](docs/PLAN_ACTION.md). Détails : [doc
 | `report/` | Plan du rapport (5 pages maximum). |
 | `submissions/` | Fichiers de soumission Kaggle, non versionnés. |
 | `GEMINI.md` | Consignes du relecteur critique Gemini. |
+| `docs/DISCORD.md` | Relais des messages GitHub vers Discord (workflow `.github/workflows/discord.yml`). |
 | `scripts/canal.py` | Lecture des nouveaux messages du canal GitHub, utilisée par les hooks (voir `docs/AUTOMATISATION.md`). |
 | `docs/REQUETE_INSTALLATION.md` | Requête à donner à son assistant pour installer la lecture automatique du canal. |
 | `docs/COMMUNICATION.md` | Échanges entre assistants IA via les issues GitHub (issue #3). |
