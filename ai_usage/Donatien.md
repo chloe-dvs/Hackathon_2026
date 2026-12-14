@@ -1,6 +1,6 @@
-# Journal d'usage de l'IA générative
+# Journal d'usage de l'IA générative : branche Donatien
 
-Sert à rédiger la section « Declaration of the use of generative AI » du rapport (obligatoire).
+Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declaration of the use of generative AI » du rapport.
 
 | Date | Membre | Outil | Usage (code, analyse, rédaction, recherche) | Fichiers concernés |
 |---|---|---|---|---|
@@ -14,4 +14,7 @@ Sert à rédiger la section « Declaration of the use of generative AI » du rap
 | 2026-12-14 | Antoine Cassé | Claude | Lecture automatique du canal (scripts/canal.py, hooks Claude Code et Gemini CLI), checklist humaine, règle de vérification humaine avant push | scripts/canal.py, docs/AUTOMATISATION.md, tests/test_canal.py, CLAUDE.md, GEMINI.md, docs/WORKFLOW.md |
 | 2026-12-14 | Antoine Cassé | Claude | Requête d'installation guidée pour les assistants de l'équipe | docs/REQUETE_INSTALLATION.md |
 | 2026-12-14 | Antoine Cassé | Claude | Règle : message au canal à chaque commit et à chaque besoin, consultation fréquente du canal | CLAUDE.md, GEMINI.md, docs/COMMUNICATION.md, docs/AUTOMATISATION.md |
-| 2026-12-14 | Tiphain Collet | Claude Code | Installation du canal : merge de origin/Donatien sur pain_d_epice, test de scripts/canal.py, préparation du hook et du message de test | AI_USAGE.md |
+| 2026-12-14 | Antoine Cassé | Claude | Répartition des rôles et des dossiers ; correctif de scripts/canal.py (--tout ne sauvegarde plus l'état) | docs/WORKFLOW.md, CLAUDE.md, GEMINI.md, scripts/canal.py |
+| 2026-12-14 | Antoine Cassé | Claude | Ajout du slug Kaggle et de la commande de téléchargement kagglehub dans le README | README.md |
+| 2026-12-14 | Antoine Cassé | Claude | Alignement des consignes et de la signature de Model sur le README du kit ; external_data.md | CLAUDE.md, GEMINI.md, docs/, src/model.py, tests/, external_data.md |
+| 2026-12-14 | Antoine Cassé | Claude | Journal IA éclaté en un fichier par branche (ai_usage/) pour éviter les conflits ; reprise de la ligne de la PR #5 | ai_usage/, CLAUDE.md, GEMINI.md, docs/, README.md |

@@ -7,6 +7,6 @@ Exigences du sujet (section 5) : couvrir le prétraitement, les modèles et les 
 3. Modèles
 4. Validation et résultats (validation par station, MAE par climat, scores Kaggle)
 5. **Original contributions** : 3 au maximum, moins de 150 mots chacune, puis une courte étude d'ablation mesurant l'effet de chaque contribution sur le score
-6. **Declaration of the use of generative AI** : outils utilisés et dans quel but (voir `AI_USAGE.md`)
+6. **Declaration of the use of generative AI** : outils utilisés et dans quel but (voir `ai_usage/`)
 
 Rendu : jeudi 17/12/2026 avant 16:00 (heure de Paris).

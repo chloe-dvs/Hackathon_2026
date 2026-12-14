@@ -13,12 +13,12 @@ Détails : [docs/SUJET.md](docs/SUJET.md). Règles sur les données : [docs/REGL
 
 | Chemin | Contenu |
 |---|---|
-| `src/model.py` | Classe `Model` (`fit(train_dir)`, `predict(test_dir)`) à rendre. Une contribution originale = un booléen du constructeur. |
+| `src/model.py` | Classe `Model` (`fit(train_dir, external_dir=None)`, `predict(test_dir, external_dir=None)`) à rendre. Une contribution originale ou une source externe = un booléen du constructeur, `True` par défaut. |
 | `src/rules.py` | Garde-fous : stations de test et années de test interdites à l'entraînement. |
 | `src/validation.py` | Validation croisée par stations entières, MAE globale et par climat. |
 | `tests/` | Tests sur données synthétiques. |
 | `notebooks/` | Explorations (ne pas y mettre de sorties lourdes). |
-| `data/` | Données locales, **non versionnées**. Sources externes dans `data/EXTERNAL_SOURCES.md`. |
+| `data/` | Données locales, **non versionnées**. Sources externes déclarées dans `external_data.md`. |
 | `experiments/RESULTS.md` | Journal des expériences et scores. |
 | `report/` | Plan du rapport (5 pages maximum). |
 | `submissions/` | Fichiers de soumission Kaggle, non versionnés. |
@@ -26,7 +26,7 @@ Détails : [docs/SUJET.md](docs/SUJET.md). Règles sur les données : [docs/REGL
 | `scripts/canal.py` | Lecture des nouveaux messages du canal GitHub, utilisée par les hooks (voir `docs/AUTOMATISATION.md`). |
 | `docs/REQUETE_INSTALLATION.md` | Requête à donner à son assistant pour installer la lecture automatique du canal. |
 | `docs/COMMUNICATION.md` | Échanges entre assistants IA via les issues GitHub (issue #3). |
-| `AI_USAGE.md` | Journal d'usage de l'IA générative, pour le rapport. |
+| `ai_usage/` | Journal d'usage de l'IA générative, un fichier par branche, pour le rapport. |
 
 ## Installation
 
@@ -36,6 +36,20 @@ source .venv/bin/activate        # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
 python -m pytest tests
 ```
+
+### Données Kaggle
+
+Slug de la compétition : `hackathon-2-ia-2026`. Il faut un compte Kaggle ayant rejoint la compétition, et un jeton d'API (`~/.kaggle/kaggle.json` ou variables `KAGGLE_USERNAME` / `KAGGLE_KEY`, jamais dans le dépôt).
+
+```python
+import kagglehub
+
+# Télécharge la dernière version des fichiers de la compétition (dont code_kit/)
+path = kagglehub.competition_download('hackathon-2-ia-2026')
+print("Path to competition files:", path)
+```
+
+Copier ou lier ensuite les fichiers dans `data/raw/` (non versionné).
 
 Placer les données Kaggle dans `data/raw/` (jamais committées), dont `code_kit/`. Le format des dossiers, la sortie de `predict` et les dépendances doivent être alignés sur `code_kit/README.md`.
 
