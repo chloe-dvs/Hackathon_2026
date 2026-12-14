@@ -1,0 +1,7 @@
+# Journal d'usage de l'IA générative
+
+Sert à rédiger la section « Declaration of the use of generative AI » du rapport (obligatoire).
+
+| Date | Membre | Outil | Usage (code, analyse, rédaction, recherche) | Fichiers concernés |
+|---|---|---|---|---|
+| 2026-12-14 | Antoine Cassé | Claude | Synthèse du sujet et rédaction des fichiers de consignes (CLAUDE.md, docs/) | CLAUDE.md, docs/ |

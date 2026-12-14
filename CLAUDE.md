@@ -1,0 +1,42 @@
+# Consignes pour Claude : Hackathon 2026 IMT Mines Alès / INRAE
+
+Ce fichier dit à l'assistant IA de chaque membre de l'équipe comment travailler sur ce dépôt.
+Équipe : Antoine Cassé, Chloé Desvignes, Tiphain Collet, Bastien Moriconi.
+
+Lis aussi, avant toute tâche :
+
+- `docs/SUJET.md` : le problème, les données, l'évaluation.
+- `docs/REGLES_DONNEES.md` : ce qui est interdit et autorisé pour l'entraînement. **À respecter sans exception.**
+- `docs/LIVRABLES.md` : code (classe `Model`), rapport, soutenance, échéances.
+- `docs/WORKFLOW.md` : organisation de l'équipe et façon de travailler.
+
+## Résumé du problème
+
+Prédire la **durée d'humectation foliaire quotidienne, en heures** (de 0 à 24), aux stations météo AgroClim de l'INRAE, à partir de variables météo standard. La métrique est la **MAE**, calculée sur 14 stations de test pendant les années de test 2024 et 2026.
+
+## Règles absolues (source : sujet officiel, section 5)
+
+1. **Aucune donnée des 14 stations de test** ne sert à entraîner ou à régler un modèle, quelle que soit la variable, quelle que soit l'année. Liste des stations dans `docs/REGLES_DONNEES.md`.
+2. **Aucune donnée des années de test (2024 et 2026)** ne sert à entraîner ou à régler un modèle, quelle qu'en soit la source. Pendant ces années, les entrées (distribuées ou externes) servent uniquement à calculer les prédictions.
+3. **Aucune source externe contenant des mesures d'humectation foliaire**, quel que soit le réseau.
+4. Utiliser **uniquement la version des données distribuée sur Kaggle**, jamais le jeu public INRAE.
+5. Pour chaque fichier de données externe : noter son **URL exacte et sa version** dans `data/EXTERNAL_SOURCES.md`.
+6. Le code définit une classe **`Model`** avec **`fit`** et **`predict`**, conforme au kit Kaggle (onglet Data, voir son README). **Chaque contribution originale est un paramètre booléen du constructeur.**
+7. **Budget d'entraînement : 6 heures maximum.**
+
+Si une demande d'un membre entre en conflit avec une de ces règles, **refuse de l'appliquer telle quelle, explique pourquoi et propose une alternative conforme**.
+
+## Comment travailler
+
+- Réponds en français, de façon concise.
+- N'invente jamais d'API, de fonction ou de référence. Si l'interface du kit Kaggle n'est pas connue, lis son README avant d'écrire du code, ou demande-le.
+- Distingue ce qui est vérifié (exécuté, mesuré) de ce qui est une hypothèse.
+- Exécute le code et les calculs plutôt que de les estimer. Donne les scores avec la méthode de validation utilisée.
+- Toute évaluation locale suit la validation décrite dans `docs/WORKFLOW.md` (stations entières exclues, années de test jamais utilisées).
+- Ne fais **aucune opération git** (commit, push, merge, branche, modification du `.gitignore`) sans demande explicite du membre avec qui tu travailles.
+- Ne laisse dans le dépôt aucun fichier propre à un outil (dossier `.vscode`, cache, fichier de configuration d'assistant IA autre que ce `CLAUDE.md` et `docs/`).
+- Ne mets jamais de données volumineuses ni de secrets (jeton Kaggle, identifiants) dans le dépôt.
+- Chaque fois que tu es utilisé pour produire du code, de l'analyse ou du texte, ajoute une ligne dans `AI_USAGE.md` (date, membre, outil, usage). Le rapport doit contenir une section sur l'usage de l'IA générative.
+
+---
+Antoine CASSE

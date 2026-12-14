@@ -1,0 +1,45 @@
+# Organisation et méthode de travail
+
+Ce document est une **proposition d'organisation** de l'équipe. Il ne vient pas du sujet officiel, sauf quand une règle est citée.
+
+## Validation locale (pour ne pas gaspiller les soumissions)
+
+Le classement final porte sur 7 stations jamais vues, une par type climatique, avec un poids à peu près égal par climat. La validation locale doit imiter ça :
+
+- **Découpage par station entière** (GroupKFold sur l'identifiant de station) parmi les 39 stations d'entraînement. Une station ne doit jamais être à la fois en entraînement et en validation.
+- **MAE moyennée par type climatique**, puis moyenne entre climats, en plus de la MAE globale.
+- Les années 2024 et 2026 ne sont **jamais** utilisées en validation (pas de cible disponible, et interdites pour le réglage).
+- Les 4 stations d'outre-mer sont hors typologie : tester avec et sans elles à l'entraînement.
+- Conserver un tableau des expériences dans `experiments/RESULTS.md` : date, membre, configuration (valeurs des booléens), MAE CV globale, MAE CV par climat, score public Kaggle si soumis.
+
+## Contributions originales et ablation
+
+- Au maximum **3 contributions originales**, chacune activée par **un booléen du constructeur de `Model`** (règle officielle).
+- Par défaut, toutes les contributions retenues sont activées.
+- Chaque nouvelle idée est d'abord mesurée en CV locale avec le booléen à `True` puis à `False`, avant toute soumission.
+- Le jeudi 17/12 (6 soumissions), prévoir : version complète, puis une version par contribution désactivée.
+
+## Gestion des soumissions Kaggle
+
+- 3 par jour, 6 le jeudi. Annoncer à l'équipe avant de soumettre pour ne pas dépasser le quota.
+- Ne pas sur-ajuster au score public : il ne porte que sur 7 stations, le classement final porte sur les 7 autres. Privilégier la CV locale.
+- Ne choisir comme soumission finale qu'une soumission produite par le code qui sera rendu.
+
+## Code
+
+- Garder le budget d'entraînement sous 6 h ; mesurer et noter le temps de `fit`.
+- Fixer les graines aléatoires pour que l'entraînement soit reproductible.
+- Les chemins des données sont paramétrables, jamais écrits en dur sur la machine d'un membre.
+- Les données (Kaggle, externes) ne sont pas versionnées dans git ; seules leurs sources sont documentées.
+
+## Git
+
+- Chaque membre gère lui-même ses commits et pushs. **L'assistant IA ne fait aucune opération git sans demande explicite.**
+- Travailler sur une branche personnelle ou de fonctionnalité, fusionner dans `main` après accord.
+
+## Usage de l'IA générative
+
+Le rapport doit déclarer quels outils d'IA générative ont été utilisés et pourquoi (règle officielle). Chaque membre note ses usages dans `AI_USAGE.md` au fil de l'eau.
+
+---
+Antoine CASSE
