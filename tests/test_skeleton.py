@@ -1,0 +1,56 @@
+"""Tests sur données synthétiques (aucune donnée réelle)."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.model import Model
+from src.rules import allowed_for_training, assert_training_allowed, is_test_station
+from src.validation import station_cv
+
+
+def make_data(stations=("StationA", "StationB", "StationC", "StationD", "StationE"), years=(2019, 2020)):
+    rng = np.random.default_rng(0)
+    rows = []
+    for i, s in enumerate(stations):
+        for d in pd.date_range(f"{years[0]}-01-01", f"{years[-1]}-12-31"):
+            rh = rng.uniform(40, 100)
+            rows.append({"station_id": i, "station_name": s, "date": d,
+                         "climate": f"c{i % 2}", "rh": rh, "rain": rng.exponential(1)})
+    df = pd.DataFrame(rows)
+    df["lwd"] = np.clip((df["rh"] - 70) / 30 * 24 + df["rain"], 0, 24)
+    return df
+
+
+def test_is_test_station_variants():
+    assert is_test_station("Avignon")
+    assert is_test_station("CHAUX DES PRES")
+    assert is_test_station("Saint-Laurent-de-la-Prée INRAE")
+    assert not is_test_station("Avignonet")
+    assert not is_test_station("StationA")
+
+
+def test_filters_remove_forbidden_rows():
+    df = make_data(stations=("StationA", "Gruissan"), years=(2023, 2024))
+    ok = allowed_for_training(df, "date", "station_name")
+    assert set(ok["station_name"]) == {"StationA"}
+    assert set(pd.to_datetime(ok["date"]).dt.year) == {2023}
+    with pytest.raises(ValueError):
+        assert_training_allowed(df, "date", "station_name")
+    assert_training_allowed(ok, "date", "station_name")
+
+
+def test_model_refuses_forbidden_data():
+    df = make_data(stations=("StationA", "Le Rheu"))
+    with pytest.raises(ValueError):
+        Model().fit(df.drop(columns=["lwd"]), df["lwd"])
+
+
+def test_model_predictions_in_range_and_cv_runs():
+    df = make_data()
+    res = station_cv(df,
+                     Model, "lwd", "date", "station_id", "station_name", climate_col="climate")
+    assert 0 <= res["mae"] < 24
+    assert set(res["mae_by_climate"]) == {"c0", "c1"}
+    preds = Model().fit(df.drop(columns=["lwd"]), df["lwd"]).predict(df.drop(columns=["lwd"]))
+    assert preds.min() >= 0 and preds.max() <= 24

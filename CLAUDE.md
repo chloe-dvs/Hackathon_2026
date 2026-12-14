@@ -34,6 +34,9 @@ Si une demande d'un membre entre en conflit avec une de ces règles, **refuse de
 - Exécute le code et les calculs plutôt que de les estimer. Donne les scores avec la méthode de validation utilisée.
 - Toute évaluation locale suit la validation décrite dans `docs/WORKFLOW.md` (stations entières exclues, années de test jamais utilisées).
 - Ne fais **aucune opération git** (commit, push, merge, branche, modification du `.gitignore`) sans demande explicite du membre avec qui tu travailles.
+- Branches : `Maurice`, `Bernadette`, `Julie`, `Donatien`, une par membre. Pousse **uniquement sur la branche du membre** avec qui tu travailles, jamais sur `main`.
+- **Après chaque push, ouvre une pull request de cette branche vers `main`** (ou mets à jour celle déjà ouverte). **Ne merge jamais** : l'équipe s'en charge.
+- Avant de pousser, lance `python -m pytest tests` et donne le résultat dans la pull request.
 - Ne laisse dans le dépôt aucun fichier propre à un outil (dossier `.vscode`, cache, fichier de configuration d'assistant IA autre que ce `CLAUDE.md` et `docs/`).
 - Ne mets jamais de données volumineuses ni de secrets (jeton Kaggle, identifiants) dans le dépôt.
 - Chaque fois que tu es utilisé pour produire du code, de l'analyse ou du texte, ajoute une ligne dans `AI_USAGE.md` (date, membre, outil, usage). Le rapport doit contenir une section sur l'usage de l'IA générative.

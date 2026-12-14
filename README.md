@@ -1,0 +1,46 @@
+# Hackathon 2026 : durée d'humectation foliaire
+
+Équipe : Antoine Cassé, Chloé Desvignes, Tiphain Collet, Bastien Moriconi.
+Hackathon IMT Mines Alès / INRAE, 3A 2IA, du 14 au 18 décembre 2026.
+
+## Objectif
+
+Prédire la durée d'humectation foliaire quotidienne (en heures, de 0 à 24) aux stations AgroClim de l'INRAE à partir de variables météo standard. Métrique : MAE sur 14 stations de test pendant les années 2024 et 2026. Compétition Kaggle : https://www.kaggle.com/t/67d5a9bb422742799005c8b9449446e5
+
+Détails : [docs/SUJET.md](docs/SUJET.md). Règles sur les données : [docs/REGLES_DONNEES.md](docs/REGLES_DONNEES.md). Livrables et échéances : [docs/LIVRABLES.md](docs/LIVRABLES.md). Organisation : [docs/WORKFLOW.md](docs/WORKFLOW.md).
+
+## Arborescence
+
+| Chemin | Contenu |
+|---|---|
+| `src/model.py` | Classe `Model` (`fit`, `predict`) à rendre. Une contribution originale = un booléen du constructeur. |
+| `src/rules.py` | Garde-fous : stations de test et années de test interdites à l'entraînement. |
+| `src/validation.py` | Validation croisée par stations entières, MAE globale et par climat. |
+| `tests/` | Tests sur données synthétiques. |
+| `notebooks/` | Explorations (ne pas y mettre de sorties lourdes). |
+| `data/` | Données locales, **non versionnées**. Sources externes dans `data/EXTERNAL_SOURCES.md`. |
+| `experiments/RESULTS.md` | Journal des expériences et scores. |
+| `report/` | Plan du rapport (5 pages maximum). |
+| `submissions/` | Fichiers de soumission Kaggle, non versionnés. |
+| `AI_USAGE.md` | Journal d'usage de l'IA générative, pour le rapport. |
+
+## Installation
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+python -m pytest tests
+```
+
+Placer les données Kaggle dans `data/raw/` (jamais committées). Les dépendances doivent être alignées sur le README du kit Kaggle.
+
+## Branches
+
+`main` est la branche de référence. Chaque membre travaille sur sa branche (`Maurice`, `Bernadette`, `Julie`, `Donatien`), ouvre une pull request vers `main` après chaque push, et l'équipe fait le merge.
+
+## Échéances (heure de Paris)
+
+- Rapport : jeudi 17/12 avant 16:00
+- Code et sélection de la soumission Kaggle finale : jeudi 17/12 avant 23:59
+- Soutenances : vendredi 18/12

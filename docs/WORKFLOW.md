@@ -37,7 +37,8 @@ Le classement final porte sur 7 stations jamais vues, une par type climatique, a
 - Chaque membre gère lui-même ses commits et pushs. **L'assistant IA ne fait aucune opération git sans demande explicite.**
 - Quatre branches de travail, une par membre : `Maurice`, `Bernadette`, `Julie`, `Donatien`. Chacun travaille et pousse uniquement sur la sienne.
 - Personne ne pousse directement sur `main`. Les merges vers `main` sont faits par l'équipe, après accord.
-- L'assistant IA d'un membre pousse uniquement sur la branche de ce membre, et seulement sur sa demande. Il ne fait jamais de merge vers `main`.
+- L'assistant IA d'un membre pousse uniquement sur la branche de ce membre, et seulement sur sa demande.
+- **Après chaque push sur sa branche, l'assistant IA ouvre une pull request vers `main`** (ou met à jour celle déjà ouverte pour cette branche), avec un résumé des changements et les résultats des tests. Il ne fait jamais le merge : l'équipe s'en charge.
 
 ## Usage de l'IA générative
 
