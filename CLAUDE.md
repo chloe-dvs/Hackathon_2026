@@ -34,7 +34,7 @@ Si une demande d'un membre entre en conflit avec une de ces règles, **refuse de
 - Exécute le code et les calculs plutôt que de les estimer. Donne les scores avec la méthode de validation utilisée.
 - Toute évaluation locale suit la validation décrite dans `docs/WORKFLOW.md` (stations entières exclues, années de test jamais utilisées).
 - Ne fais **aucune opération git** (commit, push, merge, branche, modification du `.gitignore`) sans demande explicite du membre avec qui tu travailles.
-- Branches : `Maurice`, `Bernadette`, `Julie`, `Donatien`, une par membre. Pousse **uniquement sur la branche du membre** avec qui tu travailles, jamais sur `main`.
+- Branches : `Maurice`, `Bernadette`, `pain_d_epice`, `Donatien`, une par membre. Pousse **uniquement sur la branche du membre** avec qui tu travailles, jamais sur `main`.
 - **Après chaque push, ouvre une pull request de cette branche vers `main`** (ou mets à jour celle déjà ouverte). **Ne merge jamais** : l'équipe s'en charge.
 - Avant de pousser, lance `python -m pytest tests` et donne le résultat dans la pull request.
 - Ne laisse dans le dépôt aucun fichier propre à un outil (dossier `.vscode`, cache, fichier de configuration d'assistant IA autre que ce `CLAUDE.md` et `docs/`).
