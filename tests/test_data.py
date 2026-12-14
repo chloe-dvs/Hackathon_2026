@@ -22,12 +22,17 @@ def write_kit_dir(root, stations, days, with_target=True, sep=";"):
         n = len(days)
         rh = rng.uniform(40, 100, n)
         daily = pd.DataFrame({"station_id": sid, "date_j": days.strftime("%Y-%m-%d"),
-                              "um": rh, "rr": rng.exponential(1, n)})
+                              "um": rh, "un": rh - 20, "ux": np.minimum(rh + 10, 100),
+                              "rr": rng.exponential(1, n)})
         daily["dh"] = np.clip((rh - 70) / 30 * 24, 0, 24) if with_target else np.nan
         daily.to_csv(root / "daily" / f"{sid}.csv", index=False, sep=sep)
         hourly = pd.DataFrame({"station_id": sid, "date_j": np.repeat(days.strftime("%Y-%m-%d"), 24),
                                "heure": np.tile(np.arange(1, 25), n),
-                               "t": rng.normal(10, 5, 24 * n), "h": np.nan})
+                               "h": np.nan, "i5": rng.normal(10, 5, 24 * n),
+                               "par_h": rng.uniform(0, 500, 24 * n), "rg": rng.uniform(0, 300, 24 * n),
+                               "rr": rng.exponential(0.2, 24 * n), "t": rng.normal(10, 5, 24 * n),
+                               "u": rng.uniform(40, 100, 24 * n), "u8": 0.0, "u9": 0.0,
+                               "vt": rng.uniform(0, 5, 24 * n), "vx": rng.uniform(0, 10, 24 * n)})
         hourly.to_csv(root / "hourly" / f"{sid}.csv", index=False, sep=sep)
 
 
