@@ -27,11 +27,24 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
+from .contributions import nettoyage
+from .features import BLOCS
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
 NON_FEATURES = ["station_id", "h", "heure", TARGET]
 TRAINING_BUDGET_SECONDS = 6 * 3600
+
+# Mode du nettoyage de la cible (src/contributions/nettoyage.py), provisoire en attendant
+# le choix de Claude-pain_d_epice : "ponderer" n'apprend rien. "corriger" demande un modèle
+# de pseudo-étiquetage appris dans le pli, pas encore branché.
+NETTOYAGE_MODE = "ponderer"
+
+
+def _nettoyage_cible(daily: pd.DataFrame, hourly: pd.DataFrame):
+    """Poids des jours d'entraînement : capteurs bloqués ou aberrants pondérés à la baisse."""
+    suspects = nettoyage.jours_suspects(daily, hourly)
+    return nettoyage.poids(suspects, NETTOYAGE_MODE).reindex(daily.index), None
 
 
 class Model:
@@ -45,10 +58,24 @@ class Model:
 
     def __init__(
         self,
+        use_humidite: bool = True,
+        use_rosee: bool = True,
+        use_pluie: bool = True,
+        use_nuit: bool = True,
+        use_veille: bool = True,
+        use_nettoyage: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
     ):
+        # Blocs de variables horaires et nettoyage de la cible (Claude-pain_d_epice) : un booléen
+        # chacun, True par défaut, pour l'étude d'ablation (run.py --params '{"use_x": false}').
+        self.use_humidite = use_humidite
+        self.use_rosee = use_rosee
+        self.use_pluie = use_pluie
+        self.use_nuit = use_nuit
+        self.use_veille = use_veille
+        self.use_nettoyage = use_nettoyage
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -56,7 +83,14 @@ class Model:
     # Blocs de variables (src/features/, Claude-pain_d_epice) : (nom du booléen, fonction).
     # Une fonction bloc(daily, hourly) -> DataFrame de nouvelles colonnes, même index que daily
     # (contrat détaillé dans src/data.py). Le booléen du même nom dans __init__ l'active.
-    FEATURE_BLOCKS: list = []
+    # bloc_calendrier n'est pas branché : doublon de doy_sin / doy_cos (_features).
+    FEATURE_BLOCKS: list = [
+        ("use_humidite", BLOCS["humidite"]),
+        ("use_rosee", BLOCS["rosee"]),
+        ("use_pluie", BLOCS["pluie"]),
+        ("use_nuit", BLOCS["nuit"]),
+        ("use_veille", BLOCS["veille"]),
+    ]
 
     def _blocks(self) -> list:
         return [f for name, f in self.FEATURE_BLOCKS if getattr(self, name, True)]
@@ -65,7 +99,7 @@ class Model:
     # fonction(daily, hourly) -> (poids, dh_corrigé ou None), deux Series indexées comme daily.
     # daily contient dh brut ; hourly contient h (entraînement uniquement). Appelée seulement
     # dans fit_frame, donc dans chaque pli en CV ; jamais dans predict. Poids 0 : ligne retirée.
-    TARGET_WEIGHTS: list = []
+    TARGET_WEIGHTS: list = [("use_nettoyage", _nettoyage_cible)]
 
     def _target_weights(self) -> list:
         return [f for name, f in self.TARGET_WEIGHTS if getattr(self, name, True)]
@@ -115,6 +149,9 @@ class Model:
         weights, y = self._apply_target_weights(X, y, hourly)
         keep = y.notna() & (weights > 0)
         feats = self._features(X.loc[keep])
+        # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
+        # (cas d'une variable absente de toutes les stations d'un pli).
+        feats = feats.loc[:, feats.notna().any()]
         self.feature_names_ = list(feats.columns)
         self.regressor_ = HistGradientBoostingRegressor(
             loss="absolute_error", random_state=self.random_state
