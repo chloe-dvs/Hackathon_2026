@@ -4,3 +4,5 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 
 | Date | Membre | Outil | Usage (code, analyse, rédaction, recherche) | Fichiers concernés |
 |---|---|---|---|---|
+| 2026-12-14 | Chloé Desvignes | Gemini (Antigravity) | Configuration du canal GitHub, du hook Antigravity et téléchargement du jeu Kaggle | hors dépôt (`~/.gemini/config/hooks.json`) |
+| 2026-12-14 | Chloé Desvignes | Gemini (Antigravity) | Recherche bibliographique vérifiée (10 références avec DOI) et rédaction de l'état de l'art LWD (tâche B1) | `docs/recherche/etat_de_l_art.md` |
