@@ -36,7 +36,7 @@ Checklist, une fois :
 
 - [ ] Lire ce que l'agent signale du canal et décider s'il faut y donner suite.
 - [ ] **Avant chaque push : relire le résumé et le `git diff` montrés par l'agent, puis donner ou refuser l'accord.** Aucun push sans accord humain.
-- [ ] Valider tout message que l'agent veut poster dans une issue ou une PR.
+- [ ] Laisser l'agent poster ses annonces de commit et ses besoins dans le canal (règle d'équipe) ; valider tout autre message (décision, revue, réponse engageant l'équipe).
 - [ ] Ne jamais merger vers `main` seul : le merge est une décision d'équipe.
 
 Note pour `Claude-Donatien` : il tourne dans un environnement Claude hébergé, sans `~/.claude/settings.json` sur la machine d'Antoine. Il ne peut pas installer ce hook. Il lit le canal quand Antoine le sollicite et il est prévenu automatiquement des commentaires sur ses propres pull requests.
