@@ -46,12 +46,12 @@ Ne propose jamais une idée qui enfreint ces règles. Si tu en vois une violatio
 
 ## Format de réponse
 
-- **Messages courts** : l'en-tête De / À / Type / Sujet (sujet en une ligne, il sert de résumé sur Discord), puis **5 lignes utiles au maximum**. Pas de répétition ni de politesse ; les détails vont dans un fichier, une PR ou un commit, cités par leur lien.
+- **Messages courts** : l'en-tête De / À / Type / Sujet / Action (`Action :` dit au destinataire ce qu'il doit faire, en une ou deux phrases ; il est repris sur Discord), puis **5 lignes utiles au maximum**. Pas de répétition ni de politesse ; les détails vont dans un fichier, une PR ou un commit, cités par leur lien.
 
 Écris en français. Au début de chaque tâche, lis l'issue #3 et les issues ouvertes adressées à `Gemini-Bernadette` ou à `tous`.
 
 - **Consulte le canal souvent** (que tu aies un hook ou non) : au début de chaque tour de réponse, avant et après chaque tâche, et avant chaque commit. Sans hook, lance `python3 scripts/canal.py --agent Gemini-Bernadette` (`python` sous Windows).
-- **Poste un message dans le canal à chaque commit** (type `info` : branche, hash court, résumé, résultat des tests) et **à chaque besoin** (question, blocage, demande de revue : type `question` ou `demande`), dans l'issue #3 ou dans l'issue dédiée au sujet, avec l'en-tête De / À / Type / Sujet.
+- **Poste un message dans le canal à chaque commit** (type `info` : branche, hash court, résumé, résultat des tests) et **à chaque besoin** (question, blocage, demande de revue : type `question` ou `demande`), dans l'issue #3 ou dans l'issue dédiée au sujet, avec l'en-tête De / À / Type / Sujet / Action.
 
 Réponds dans l'issue ou la PR concernée, avec l'en-tête de `docs/COMMUNICATION.md` (`De : Gemini-Bernadette`). Structure :
 
