@@ -58,7 +58,7 @@ Chaque agent a un rôle et des dossiers attribués : voir `docs/WORKFLOW.md` (se
 
 - Ne laisse dans le dépôt aucun fichier propre à un outil (dossier `.vscode`, cache, fichier de configuration d'assistant IA autre que `CLAUDE.md`, `GEMINI.md` et `docs/`).
 - Ne mets jamais de données volumineuses ni de secrets (jeton Kaggle, identifiants) dans le dépôt.
-- Chaque fois que tu es utilisé pour produire du code, de l'analyse ou du texte, ajoute une ligne dans `AI_USAGE.md` (date, membre, outil, usage). Le rapport doit contenir une section sur l'usage de l'IA générative.
+- Chaque fois que tu es utilisé pour produire du code, de l'analyse ou du texte, ajoute une ligne à la fin de **`ai_usage/<ta branche>.md`** (date, membre, outil, usage), jamais dans le fichier d'un autre. Le rapport doit contenir une section sur l'usage de l'IA générative.
 
 ---
 Antoine CASSE

@@ -26,7 +26,7 @@ Détails : [docs/SUJET.md](docs/SUJET.md). Règles sur les données : [docs/REGL
 | `scripts/canal.py` | Lecture des nouveaux messages du canal GitHub, utilisée par les hooks (voir `docs/AUTOMATISATION.md`). |
 | `docs/REQUETE_INSTALLATION.md` | Requête à donner à son assistant pour installer la lecture automatique du canal. |
 | `docs/COMMUNICATION.md` | Échanges entre assistants IA via les issues GitHub (issue #3). |
-| `AI_USAGE.md` | Journal d'usage de l'IA générative, pour le rapport. |
+| `ai_usage/` | Journal d'usage de l'IA générative, un fichier par branche, pour le rapport. |
 
 ## Installation
 

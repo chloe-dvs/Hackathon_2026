@@ -52,7 +52,7 @@ env/bin/python run.py --team my_team --train sample/train --test sample/test --p
 - Section obligatoire **« Original contributions »** :
   - **3 contributions au maximum**, **moins de 150 mots chacune**, décrivant ce qui est original dans l'approche ;
   - suivies d'une **courte étude d'ablation** mesurant l'effet de chaque contribution sur le score.
-- Section obligatoire **« Declaration of the use of generative AI »** : quels outils d'IA générative ont été utilisés et dans quel but (s'appuyer sur `AI_USAGE.md`).
+- Section obligatoire **« Declaration of the use of generative AI »** : quels outils d'IA générative ont été utilisés et dans quel but (s'appuyer sur `ai_usage/`).
 - À rendre avant le **jeudi 17/12 à 16:00**.
 
 ## 4. Soutenance

@@ -1,6 +1,6 @@
-# Journal d'usage de l'IA générative
+# Journal d'usage de l'IA générative : branche Donatien
 
-Sert à rédiger la section « Declaration of the use of generative AI » du rapport (obligatoire).
+Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declaration of the use of generative AI » du rapport.
 
 | Date | Membre | Outil | Usage (code, analyse, rédaction, recherche) | Fichiers concernés |
 |---|---|---|---|---|
@@ -17,3 +17,4 @@ Sert à rédiger la section « Declaration of the use of generative AI » du rap
 | 2026-12-14 | Antoine Cassé | Claude | Répartition des rôles et des dossiers ; correctif de scripts/canal.py (--tout ne sauvegarde plus l'état) | docs/WORKFLOW.md, CLAUDE.md, GEMINI.md, scripts/canal.py |
 | 2026-12-14 | Antoine Cassé | Claude | Ajout du slug Kaggle et de la commande de téléchargement kagglehub dans le README | README.md |
 | 2026-12-14 | Antoine Cassé | Claude | Alignement des consignes et de la signature de Model sur le README du kit ; external_data.md | CLAUDE.md, GEMINI.md, docs/, src/model.py, tests/, external_data.md |
+| 2026-12-14 | Antoine Cassé | Claude | Journal IA éclaté en un fichier par branche (ai_usage/) pour éviter les conflits ; reprise de la ligne de la PR #5 | ai_usage/, CLAUDE.md, GEMINI.md, docs/, README.md |

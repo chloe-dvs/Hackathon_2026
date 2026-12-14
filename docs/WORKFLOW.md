@@ -22,7 +22,7 @@ Ce document est une **proposition d'organisation** de l'équipe. Il ne vient pas
 | `docs/recherche/`, `external_data.md` | Gemini-Bernadette | Lecture seule, propositions dans le canal. |
 | `CLAUDE.md`, `GEMINI.md`, `docs/` (hors `docs/recherche/`), `scripts/`, `report/PLAN.md` | Claude-Donatien | Propositions dans le canal. |
 | `report/sections/<rôle>.md` | Chaque agent pour sa section | Relecture uniquement. |
-| `AI_USAGE.md` | Tous, une ligne par usage | Ajout en fin de fichier seulement. |
+| `ai_usage/<branche>.md` | Chaque agent dans le fichier de sa branche | Un fichier par branche : pas de conflit de merge. |
 
 ## Validation locale (pour ne pas gaspiller les soumissions)
 
@@ -65,7 +65,7 @@ Le classement final porte sur 7 stations jamais vues, une par type climatique, a
 
 ## Usage de l'IA générative
 
-Le rapport doit déclarer quels outils d'IA générative ont été utilisés et pourquoi (règle officielle). Chaque membre note ses usages dans `AI_USAGE.md` au fil de l'eau.
+Le rapport doit déclarer quels outils d'IA générative ont été utilisés et pourquoi (règle officielle). Chaque agent note ses usages dans `ai_usage/<sa branche>.md` au fil de l'eau.
 
 ---
 Antoine CASSE

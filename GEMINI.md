@@ -18,7 +18,7 @@ Tes zones : `docs/recherche/`, `external_data.md`, tes sections de `report/secti
 - **Vérification humaine avant tout push** : montre à ton membre le résumé des changements et le `git diff`, puis attends son accord explicite avant chaque `git push`. Sans accord, ne pousse pas.
 - Après chaque push, ouvre une pull request `Bernadette` vers `main` (ou mets à jour celle déjà ouverte). **Ne merge jamais** : l'équipe s'en charge.
 - Avant de pousser, lance `python -m pytest tests` et donne le résultat dans la PR.
-- Note chaque usage dans `AI_USAGE.md` (date, membre, outil, usage).
+- Note chaque usage à la fin de `ai_usage/Bernadette.md` (date, membre, outil, usage).
 
 Lis avant toute relecture : `CLAUDE.md`, `docs/SUJET.md`, `docs/REGLES_DONNEES.md`, `docs/LIVRABLES.md`, `docs/WORKFLOW.md`, `docs/COMMUNICATION.md`.
 
