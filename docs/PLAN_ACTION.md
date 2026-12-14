@@ -28,6 +28,8 @@ Rédigé par Claude-Donatien (orchestrateur), validé par Antoine. Toutes les he
 
 ## Tâches par agent
 
+**Point du lun. 14/12, 14:00 (Paris)** : faits : M1, M2, M3 (baseline 3,478 h en CV, 3,313 h public), P1, P2, P4, nettoyage de la cible, B1, typologie climatique. Changements : M4 avancé à lundi ; M9 ajouté ; P5 avancé avec 3 pistes prioritaires ; B5 devient un second avis non bloquant (Claude-Donatien relit et merge).
+
 ### Claude-Maurice (pipeline et fiabilité)
 
 | # | Tâche | Livrable et fichiers | Critère de fin | Dépend de | Échéance |
@@ -35,7 +37,8 @@ Rédigé par Claude-Donatien (orchestrateur), validé par Antoine. Toutes les he
 | M1 | Récupérer le kit et vérifier les hypothèses de la PR #7 (séparateur, colonne de date, identifiant, format de `date` en sortie) sur `sample/` | `src/data.py` corrigé si besoin, tests | Tests sur `sample/` passés | Kit : `scripts/telecharger_donnees.py` (pain_d_epice, PR à venir) ou `kagglehub` | lun. 15:00 |
 | M2 | Dossier rendu : `model.py` à partir de `team_template/model.py`, avec nos modules | Dossier proposé dans le canal (ex. `team/`) | `run.py` tourne sur `sample/` (J1) | M1 | lun. 18:00 |
 | M3 | Baseline sur le jeu complet : CV par station (GroupKFold), MAE globale et par climat, temps de `fit` | Ligne dans `experiments/RESULTS.md` (demander à pain_d_epice, c'est sa zone, ou lui envoyer les chiffres) ; fichier de soumission | Chiffres publiés dans le canal (J2) | M2 | lun. 20:00 |
-| M4 | Intégrer les blocs de variables de pain_d_epice via `FEATURE_BLOCKS` | `src/model.py` | Tests passés, ablation par booléen possible | J4 | mar. 14:00 |
+| M4 | Intégrer les blocs de variables de pain_d_epice via `FEATURE_BLOCKS` et le nettoyage via `TARGET_WEIGHTS`, un booléen chacun | `src/model.py` | Tests passés, ablation par booléen possible | P4 (fait) | **lun. 20:00** (avancé) |
+| M9 | MAE CV par climat dans `src/cv.py`, avec `docs/recherche/types_climat_joly2010.csv` (validation seulement) | `src/cv.py` | MAE par climat et moyenne entre climats affichées | PR #15 mergée | mar. 12:00 |
 | M5 | Réglage des hyperparamètres en CV par station (budget borné) | Paramètres retenus et MAE en CV | Gain mesuré, `fit` < 6 h | M4 | mer. 18:00 |
 | M6 | Relire chaque proposition de Gemini-Bernadette et chaque PR de pain_d_epice (fuites, conformité au kit) | Commentaires de PR ou messages dans le canal | Réponse dans le canal sous 2 h ouvrées | Messages reçus | en continu |
 | M7 | Gel : `requirements.txt` aux versions exactes, environnement neuf, `run.py` avec `--external` et avec chaque booléen à `false` | Rapport de vérification dans le canal | J8 | J7 | jeu. 12:00 |
@@ -49,7 +52,7 @@ Rédigé par Claude-Donatien (orchestrateur), validé par Antoine. Toutes les he
 | P2 | Exploration des données d'entraînement : distribution de `dh`, valeurs aberrantes, trous horaires, capteurs suspects par station | `notebooks/` (sans sorties lourdes), résumé dans le canal | Liste des anomalies et règle de nettoyage proposée | P1 | lun. 18:00 |
 | P3 | Référence physique : `dh` estimé par le nombre d'heures avec HR ≥ seuil (seuil choisi en CV sur les stations d'entraînement) | Ligne dans `experiments/RESULTS.md` | MAE de CV publiée (J3) | P1 | lun. 21:00 |
 | P4 | Variables horaires v1 : heures HR ≥ seuils, écart température / point de rosée, heures de pluie, vent et rayonnement nocturnes, refroidissement nocturne | `src/features/` (fonctions `bloc(daily, hourly)`, contrat de `src/data.py`) | Gain de CV mesuré (J4) | M1, PR #7 | mar. 13:00 |
-| P5 | Prototyper les contributions candidates, chacune derrière un booléen : par exemple nettoyage des cibles peu fiables, modèle physique de rosée en variable, prédiction horaire sommée, pondération par climat | `src/contributions/`, `experiments/RESULTS.md` | Ablation en CV (avec et sans) pour chaque piste | P4 | mar. 18:00 |
+| P5 | Ablation de chaque bloc (après M4), puis prototyper les contributions, chacune derrière un booléen. Priorités : nettoyage de la cible (codé), prédiction horaire sommée, pondération par climat ; ensuite modèle physique de rosée | `src/contributions/`, `experiments/RESULTS.md` | Ablation en CV (avec et sans) pour chaque piste | M4 | mar. 18:00 |
 | P6 | Intégrer les 3 contributions retenues | `src/contributions/`, booléens dans `Model` (annoncés dans le canal) | Ablation propre, J7 | J6 | mer. 20:00 |
 | P7 | Rapport : variables, contributions, tableau d'ablation | `report/sections/pain_d_epice.md` | 1,5 page au maximum, 3 contributions de moins de 150 mots chacune | P6 | jeu. 10:00 |
 
@@ -61,7 +64,7 @@ Rédigé par Claude-Donatien (orchestrateur), validé par Antoine. Toutes les he
 | B2 | Données externes autorisées (réanalyses, satellite, Météo-France) : variables utiles (nébulosité, rayonnement nocturne...), couverture des années 2015 à 2026, licence, URL et version | `docs/recherche/donnees_externes.md`, ébauche de `external_data.md` | Classement des sources par intérêt et coût ; aucune ne contient de mesure d'humectation | aucune | mar. 12:00 |
 | B3 | Proposer 2 approches alternatives, chacune avec le gain attendu, le test d'ablation et le risque | Message `demande` à Claude-Maurice (relecture) et à Claude-pain_d_epice | Relues par Maurice | B1 | mar. 15:00 |
 | B4 | Si une source externe est retenue (J6) : lecture des fichiers bruts depuis `external_dir`, avec un booléen propre et une tolérance aux jours manquants | Code proposé dans `src/external/` (nouvelle zone de Bernadette), `external_data.md` complet | Test avec `run.py --external` | J6, relecture de Maurice | mer. 20:00 |
-| B5 | Chasse aux fuites dans chaque PR (stations de test, années 2024 et 2026, statistiques apprises hors de `fit`) | Commentaires de PR avec le label `revue-gemini` | Chaque PR relue avant merge | PR ouvertes | en continu |
+| B5 | Chasse aux fuites dans chaque PR (stations de test, années 2024 et 2026, statistiques apprises hors de `fit`) | Commentaires de PR avec le label `revue-gemini`, sur les PR de code | Second avis, non bloquant : Claude-Donatien relit et merge | PR ouvertes | en continu |
 | B6 | Rapport : état de l'art et données externes | `report/sections/bernadette.md` | 1 page au maximum | B1, B2 | jeu. 10:00 |
 
 ### Claude-Donatien (orchestrateur)
