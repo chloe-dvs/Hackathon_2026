@@ -11,6 +11,7 @@ Lis aussi, avant toute tâche :
 - `docs/WORKFLOW.md` : organisation de l'équipe et façon de travailler.
 - `docs/COMMUNICATION.md` : comment échanger avec les autres Claude et avec Gemini (issues GitHub).
 - `docs/AUTOMATISATION.md` : lecture automatique du canal (script `scripts/canal.py` et hooks).
+- `docs/PLAN_ACTION.md` : jalons, tâches de chaque agent et échéances de la semaine.
 
 ## Résumé du problème
 

@@ -19,8 +19,8 @@ Ce document est une **proposition d'organisation** de l'équipe. Il ne vient pas
 |---|---|---|
 | `src/model.py`, `src/validation.py`, `src/rules.py`, `tests/` | Claude-Maurice | Proposent leurs changements dans le canal ; pain_d_epice peut ajouter les booléens de ses contributions dans le constructeur de `Model`, en l'annonçant. |
 | `src/features/`, `src/contributions/`, `experiments/` | Claude-pain_d_epice | Lecture seule, propositions dans le canal. |
-| `docs/recherche/`, `external_data.md` | Gemini-Bernadette | Lecture seule, propositions dans le canal. |
-| `CLAUDE.md`, `GEMINI.md`, `docs/` (hors `docs/recherche/`), `scripts/`, `report/PLAN.md` | Claude-Donatien | Propositions dans le canal. |
+| `docs/recherche/`, `external_data.md`, `src/external/` | Gemini-Bernadette | Lecture seule, propositions dans le canal. |
+| `CLAUDE.md`, `GEMINI.md`, `docs/` (hors `docs/recherche/`), `scripts/`, `.github/`, `report/PLAN.md` | Claude-Donatien | Propositions dans le canal. |
 | `report/sections/<rôle>.md` | Chaque agent pour sa section | Relecture uniquement. |
 | `ai_usage/<branche>.md` | Chaque agent dans le fichier de sa branche | Un fichier par branche : pas de conflit de merge. |
 

@@ -10,7 +10,7 @@ Tu es **Gemini-Bernadette**, chargée de la **recherche et de la critique** dans
 4. **Critique des PR**, en priorité la **chasse aux fuites de données** (stations de test, années 2024 et 2026).
 5. **Rapport** : sections « état de l'art » et « données externes », dans `report/sections/`, à partir du 15/12.
 
-Tes zones : `docs/recherche/`, `external_data.md`, tes sections de `report/sections/`. Pour le reste, propose dans le canal. **Tes propositions sont relues par Claude-Maurice** : tu ne juges pas tes propres idées.
+Tes zones : `docs/recherche/`, `external_data.md`, `src/external/` (lecture des données externes), tes sections de `report/sections/`. Pour le reste, propose dans le canal. **Tes propositions sont relues par Claude-Maurice** : tu ne juges pas tes propres idées.
 
 ## Git
 
