@@ -5,9 +5,9 @@ Lancé par .github/workflows/discord.yml. Lit l'événement dans GITHUB_EVENT_PA
 sur le webhook Discord donné par la variable d'environnement DISCORD_WEBHOOK_URL (secret
 du dépôt, jamais écrit dans le code).
 
-Le message indique quel humain doit lancer la lecture de son agent, d'après l'en-tête
-« À : » du message (protocole de docs/COMMUNICATION.md). Sans en-tête ou avec « tous »,
-les quatre humains sont cités.
+Le message tient en trois lignes : qui doit lancer la lecture de son agent (d'après
+l'en-tête « À : », protocole de docs/COMMUNICATION.md ; les quatre humains si « tous » ou
+sans en-tête), « De à À · Type : Sujet » (ou le titre de l'événement), puis le lien.
 
 Mentions Discord facultatives : variable de dépôt DISCORD_IDS, au format JSON
 {"Antoine": "123...", "Bastien": "456...", ...} (identifiants numériques Discord).
@@ -29,7 +29,7 @@ AGENTS = {
     "bernadette": "Chloé",
 }
 TOUS = list(AGENTS.values())
-MAX_EXTRAIT = 600
+MAX_SUJET = 120
 
 
 def champ(body: str, nom: str) -> str:
@@ -78,18 +78,18 @@ def construire(event_name: str, ev: dict, ids: dict[str, str]) -> dict | None:
     humains = destinataires(corps)
     cites = ", ".join(f"<@{ids[h]}>" if ids.get(h) else h for h in humains)
     de = champ(corps, "De") or auteur
-    sujet = champ(corps, "Sujet")
-    extrait = re.sub(r"<!--.*?-->", "", corps, flags=re.DOTALL).strip()
-    if len(extrait) > MAX_EXTRAIT:
-        extrait = extrait[:MAX_EXTRAIT] + " [...]"
+    a = champ(corps, "À") or champ(corps, "A")
+    typ = champ(corps, "Type")
+    sujet = champ(corps, "Sujet") or titre
+    if len(sujet) > MAX_SUJET:
+        sujet = sujet[:MAX_SUJET] + "..."
+    # Trois lignes, rien d'autre : qui lance, quoi, où.
+    entete = " · ".join(x for x in (f"{de} à {a}" if a else de, typ) if x)
     lignes = [
-        f"**{titre}**",
-        f"De : {de}" + (f" · Sujet : {sujet}" if sujet else ""),
-        f"👉 À lancer par : {cites}",
-        url,
+        f"👉 **{cites}**",
+        f"{entete} : {sujet}",
+        f"<{url}>",  # chevrons : pas d'aperçu de lien
     ]
-    if extrait:
-        lignes.append("```\n" + extrait.replace("```", "'''") + "\n```")
     contenu = "\n".join(lignes)[:1990]  # limite Discord : 2000 caractères
     mentions = [ids[h] for h in humains if ids.get(h)]
     return {"content": contenu, "allowed_mentions": {"users": mentions}}

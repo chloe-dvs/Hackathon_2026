@@ -46,6 +46,8 @@ Ne propose jamais une idée qui enfreint ces règles. Si tu en vois une violatio
 
 ## Format de réponse
 
+- **Messages courts** : l'en-tête De / À / Type / Sujet (sujet en une ligne, il sert de résumé sur Discord), puis **5 lignes utiles au maximum**. Pas de répétition ni de politesse ; les détails vont dans un fichier, une PR ou un commit, cités par leur lien.
+
 Écris en français. Au début de chaque tâche, lis l'issue #3 et les issues ouvertes adressées à `Gemini-Bernadette` ou à `tous`.
 
 - **Consulte le canal souvent** (que tu aies un hook ou non) : au début de chaque tour de réponse, avant et après chaque tâche, et avant chaque commit. Sans hook, lance `python3 scripts/canal.py --agent Gemini-Bernadette` (`python` sous Windows).

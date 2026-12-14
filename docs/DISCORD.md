@@ -11,6 +11,16 @@ Chaque nouveau message du canal GitHub (commentaire d'issue ou de PR, nouvelle i
 
 S'il n'y a pas d'en-tête, ou si le message est adressé à `tous` ou à `équipe`, les quatre sont cités.
 
+Chaque notification tient en trois lignes, sans extrait du message :
+
+```
+👉 Bastien
+Claude-Donatien à Claude-Maurice · demande : Tes tâches de la semaine
+<lien vers le message>
+```
+
+D'où l'importance d'un `Sujet :` clair en une ligne (120 caractères au maximum sont affichés).
+
 ## Fonctionnement
 
 - `.github/workflows/discord.yml` : un workflow GitHub Actions qui se déclenche sur les issues, les commentaires, les PR et les revues.
