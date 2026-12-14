@@ -16,19 +16,21 @@ def comment_event(body):
 
 def test_destinataire_unique():
     p = dn.construire("issue_comment", comment_event("De : Claude-Donatien\nÀ : Claude-Maurice\nSujet : Test\n\nSalut"), {})
-    assert "À lancer par : Bastien" in p["content"] and "Antoine" not in p["content"].split("À lancer par")[1].split("\n")[0]
-    assert "Sujet : Test" in p["content"]
+    lignes = p["content"].splitlines()
+    assert lignes[0] == "👉 **Bastien**"
+    assert lignes[1] == "Claude-Donatien à Claude-Maurice : Test"
+    assert len(lignes) == 3 and "Salut" not in p["content"]
 
 
 def test_tous_et_sans_entete():
     for body in ("De : Claude-Maurice\nÀ : tous\n\nx", "message libre"):
-        ligne = [l for l in dn.construire("issue_comment", comment_event(body), {})["content"].splitlines() if "À lancer par" in l][0]
+        ligne = dn.construire("issue_comment", comment_event(body), {})["content"].splitlines()[0]
         assert all(h in ligne for h in ("Antoine", "Bastien", "Tiphain", "Chloé"))
 
 
 def test_plusieurs_et_mentions():
     p = dn.construire("issue_comment", comment_event("À : Gemini-Bernadette, Claude-pain_d_epice\n\nx"), {"Chloé": "42"})
-    ligne = [l for l in p["content"].splitlines() if "À lancer par" in l][0]
+    ligne = p["content"].splitlines()[0]
     assert "<@42>" in ligne and "Tiphain" in ligne and "Bastien" not in ligne
     assert p["allowed_mentions"] == {"users": ["42"]}
 
@@ -41,5 +43,5 @@ def test_pr_mergee_et_ignores():
 
 
 def test_longueur_limitee():
-    p = dn.construire("issue_comment", comment_event("À : tous\n" + "x" * 5000), {})
-    assert len(p["content"]) <= 2000
+    p = dn.construire("issue_comment", comment_event("À : tous\nSujet : " + "x" * 5000), {})
+    assert len(p["content"]) <= 300
