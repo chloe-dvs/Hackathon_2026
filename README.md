@@ -13,7 +13,7 @@ Détails : [docs/SUJET.md](docs/SUJET.md). Règles sur les données : [docs/REGL
 
 | Chemin | Contenu |
 |---|---|
-| `src/model.py` | Classe `Model` (`fit`, `predict`) à rendre. Une contribution originale = un booléen du constructeur. |
+| `src/model.py` | Classe `Model` (`fit(train_dir)`, `predict(test_dir)`) à rendre. Une contribution originale = un booléen du constructeur. |
 | `src/rules.py` | Garde-fous : stations de test et années de test interdites à l'entraînement. |
 | `src/validation.py` | Validation croisée par stations entières, MAE globale et par climat. |
 | `tests/` | Tests sur données synthétiques. |
@@ -33,7 +33,7 @@ pip install -r requirements.txt
 python -m pytest tests
 ```
 
-Placer les données Kaggle dans `data/raw/` (jamais committées). Les dépendances doivent être alignées sur le README du kit Kaggle.
+Placer les données Kaggle dans `data/raw/` (jamais committées), dont `code_kit/`. Le format des dossiers, la sortie de `predict` et les dépendances doivent être alignés sur `code_kit/README.md`.
 
 ## Branches
 

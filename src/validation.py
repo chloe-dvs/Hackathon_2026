@@ -26,7 +26,8 @@ def station_cv(
 ) -> dict:
     """Cross-validation par groupes de stations.
 
-    make_model : fonction sans argument qui renvoie un objet avec fit(X, y) et predict(X).
+    make_model : fonction sans argument qui renvoie un objet avec fit_frame(X, y) et predict_frame(X)
+    (par exemple Model, ou lambda: Model(use_x=False) pour une ablation).
     Renvoie la MAE globale, la MAE par pli et, si climate_col est donné, la MAE par climat
     et leur moyenne (chaque climat pèse autant, comme dans le score Kaggle).
     """
@@ -40,8 +41,8 @@ def station_cv(
     fold_mae = []
     for train_idx, val_idx in GroupKFold(n_splits=n_splits).split(X, y, groups):
         model = make_model()
-        model.fit(X.iloc[train_idx], y[train_idx])
-        oof[val_idx] = model.predict(X.iloc[val_idx])
+        model.fit_frame(X.iloc[train_idx], y[train_idx])
+        oof[val_idx] = model.predict_frame(X.iloc[val_idx])
         fold_mae.append(float(np.mean(np.abs(oof[val_idx] - y[val_idx]))))
 
     result = {

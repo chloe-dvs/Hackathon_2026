@@ -9,14 +9,16 @@ Source : sujet officiel, sections 5, 8, 9 et 12. Toutes les heures sont en heure
 - Entrées de test et exemple de fichier de soumission : sur la page de la compétition.
 - **3 soumissions par jour maximum, 6 le jeudi 17/12.** Réinitialisation à 1:00 (heure de Paris).
 - **Sélectionner la soumission finale avant le jeudi 17/12 à 23:59.** Elle doit correspondre au code rendu. Sans sélection, Kaggle prend celle au meilleur score public. Les soumissions après cette heure ne comptent pas.
-- La note de classement vient du classement **privé**, révélé à la fin des soutenances.
+- La note de classement vient du classement **privé**, calculé sur 7 des 14 stations de test (non communiquées) et révélé à la fin des soutenances.
+- Source complémentaire : les règles de la page Kaggle résument le sujet ; **en cas de différence, le sujet prévaut**.
 
 ## 2. Code
 
 - Doit permettre de **reproduire l'entraînement** à partir des jeux de données utilisés.
-- Définit une classe **`Model`** avec deux méthodes **`fit`** et **`predict`**, en suivant le kit de code fourni sur Kaggle (onglet Data). **Le README du kit donne l'interface et les dépendances requises : s'y conformer exactement.**
-- **Chaque contribution originale est un paramètre booléen du constructeur.** Après le hackathon, les organisateurs relancent le code avec le script du kit : une fois tel quel, puis une fois avec chaque contribution désactivée.
-- **Budget d'entraînement : 6 heures maximum.**
+- Définit une classe **`Model`** avec deux méthodes **`fit(train_dir)`** et **`predict(test_dir)`**, en suivant le kit de code fourni sur Kaggle (`code_kit/` dans l'onglet Data). **`code_kit/README.md` donne l'interface et les dépendances requises : s'y conformer exactement.**
+- **Les prédictions Kaggle doivent être reproductibles avec le code rendu.**
+- **Chaque contribution originale est un paramètre booléen du constructeur.** Après le hackathon, les organisateurs relancent le code avec le script du kit, **sur les données complètes** : une fois tel quel, puis une fois avec chaque contribution désactivée.
+- **`fit` doit tourner en 6 heures maximum sur les conteneurs de calcul de l'école.**
 - À rendre avant le **jeudi 17/12 à 23:59**.
 
 ## 3. Rapport

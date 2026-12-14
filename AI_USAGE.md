@@ -7,3 +7,4 @@ Sert à rédiger la section « Declaration of the use of generative AI » du rap
 | 2026-12-14 | Antoine Cassé | Claude | Synthèse du sujet et rédaction des fichiers de consignes (CLAUDE.md, docs/) | CLAUDE.md, docs/ |
 | 2026-12-14 | Antoine Cassé | Claude | Création des 4 branches et mise à jour de l'organisation git (docs/WORKFLOW.md) | docs/WORKFLOW.md |
 | 2026-12-14 | Antoine Cassé | Claude | Mise en place de la structure du dépôt (README, .gitignore, squelette Model, garde-fous, validation, tests) et règle des pull requests | README.md, src/, tests/, report/, CLAUDE.md, docs/WORKFLOW.md |
+| 2026-12-14 | Antoine Cassé | Claude | Alignement des consignes et du squelette sur les règles Kaggle (fit(train_dir), predict(test_dir)) | CLAUDE.md, docs/, README.md, src/, tests/ |

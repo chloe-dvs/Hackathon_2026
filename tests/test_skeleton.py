@@ -43,7 +43,7 @@ def test_filters_remove_forbidden_rows():
 def test_model_refuses_forbidden_data():
     df = make_data(stations=("StationA", "Le Rheu"))
     with pytest.raises(ValueError):
-        Model().fit(df.drop(columns=["lwd"]), df["lwd"])
+        Model().fit_frame(df.drop(columns=["lwd"]), df["lwd"])
 
 
 def test_model_predictions_in_range_and_cv_runs():
@@ -52,5 +52,11 @@ def test_model_predictions_in_range_and_cv_runs():
                      Model, "lwd", "date", "station_id", "station_name", climate_col="climate")
     assert 0 <= res["mae"] < 24
     assert set(res["mae_by_climate"]) == {"c0", "c1"}
-    preds = Model().fit(df.drop(columns=["lwd"]), df["lwd"]).predict(df.drop(columns=["lwd"]))
+    preds = Model().fit_frame(df.drop(columns=["lwd"]), df["lwd"]).predict_frame(df.drop(columns=["lwd"]))
     assert preds.min() >= 0 and preds.max() <= 24
+
+
+def test_kit_interface_signature():
+    import inspect
+    assert list(inspect.signature(Model.fit).parameters) == ["self", "train_dir"]
+    assert list(inspect.signature(Model.predict).parameters) == ["self", "test_dir"]

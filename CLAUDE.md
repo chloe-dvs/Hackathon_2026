@@ -21,15 +21,15 @@ Prédire la **durée d'humectation foliaire quotidienne, en heures** (de 0 à 24
 3. **Aucune source externe contenant des mesures d'humectation foliaire**, quel que soit le réseau.
 4. Utiliser **uniquement la version des données distribuée sur Kaggle**, jamais le jeu public INRAE.
 5. Pour chaque fichier de données externe : noter son **URL exacte et sa version** dans `data/EXTERNAL_SOURCES.md`.
-6. Le code définit une classe **`Model`** avec **`fit`** et **`predict`**, conforme au kit Kaggle (onglet Data, voir son README). **Chaque contribution originale est un paramètre booléen du constructeur.**
-7. **Budget d'entraînement : 6 heures maximum.**
+6. Le code définit une classe **`Model`** avec **`fit(train_dir)`** et **`predict(test_dir)`**, conforme au kit Kaggle (`code_kit/` dans l'onglet Data, voir `code_kit/README.md`). **Chaque contribution originale est un paramètre booléen du constructeur.** Les prédictions Kaggle doivent être reproductibles avec le code rendu.
+7. **`fit` doit tourner en 6 heures maximum sur les conteneurs de calcul.**
 
 Si une demande d'un membre entre en conflit avec une de ces règles, **refuse de l'appliquer telle quelle, explique pourquoi et propose une alternative conforme**.
 
 ## Comment travailler
 
 - Réponds en français, de façon concise.
-- N'invente jamais d'API, de fonction ou de référence. Si l'interface du kit Kaggle n'est pas connue, lis son README avant d'écrire du code, ou demande-le.
+- N'invente jamais d'API, de fonction ou de référence. Pour le format des fichiers dans `train_dir` et `test_dir` et le format de sortie de `predict`, lis `code_kit/README.md` avant d'écrire du code, ou demande-le.
 - Distingue ce qui est vérifié (exécuté, mesuré) de ce qui est une hypothèse.
 - Exécute le code et les calculs plutôt que de les estimer. Donne les scores avec la méthode de validation utilisée.
 - Toute évaluation locale suit la validation décrite dans `docs/WORKFLOW.md` (stations entières exclues, années de test jamais utilisées).
