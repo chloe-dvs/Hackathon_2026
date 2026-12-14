@@ -30,7 +30,7 @@ from .data import TARGET, load_test, load_train  # noqa: F401 (réexportés)
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
-NON_FEATURES = ["station_id", "h", TARGET]
+NON_FEATURES = ["station_id", "h", "heure", TARGET]
 TRAINING_BUDGET_SECONDS = 6 * 3600
 
 
@@ -71,7 +71,7 @@ class Model:
         X = load_test(test_dir, external_dir, self._blocks())
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
-            "date": X[self.date_col].to_numpy(),
+            "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
             "dh": self.predict_frame(X),
         })
 

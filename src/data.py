@@ -6,10 +6,11 @@ Format (docs/LIVRABLES.md, repris du README du kit) :
 - hourly/<station_id>.csv : une ligne par heure, colonnes du dépôt INRAE, humectation `h`.
 Dans test_dir, `dh` et `h` sont vides.
 
-HYPOTHÈSES À VÉRIFIER sur sample/ (en-têtes réels non encore lus) :
-- séparateur `,` ou `;` (détecté sur la première ligne) ;
-- colonne de date : détectée par son nom (DATE_CANDIDATES) sinon par le contenu ;
-- l'identifiant de station est le nom du fichier sans extension, égal à `id` dans stations.csv.
+En-têtes réels (code_kit/sample/train, lus le 14/12/2026) :
+- stations.csv : station_id,name,altitude,longitude,latitude ;
+- daily : station_id,date_j,dh,... (42 colonnes INRAE : tm, tn, tx, um, un, ux, rr, rg, v, vx...) ;
+- hourly : station_id,date_j,heure,h,i5,par_h,rg,rr,t,u,u8,u9,vt,vx (heure de 1 à 24) ;
+- séparateur `,`, dates AAAA-MM-JJ. Le séparateur `;` et d'autres noms de date restent acceptés.
 
 Interface pour les variables (src/features/, zone de Claude-pain_d_epice) :
 une fonction `bloc(daily, hourly) -> DataFrame` qui renvoie de nouvelles colonnes, avec le même
@@ -31,7 +32,7 @@ from .rules import TEST_YEARS, is_test_station
 
 TARGET = "dh"
 HOURLY_TARGET = "h"
-DATE_CANDIDATES = ("date", "datetime", "date_heure", "jour", "time", "timestamp")
+DATE_CANDIDATES = ("date_j", "date", "datetime", "date_heure", "jour", "time", "timestamp")
 STATION_META = {"altitude": "altitude", "longitude": "longitude", "latitude": "latitude"}
 
 
@@ -58,7 +59,7 @@ def find_date_column(df: pd.DataFrame) -> str:
         if cand in lower:
             return lower[cand]
     for c in df.columns:
-        if df[c].dtype == object:
+        if not pd.api.types.is_numeric_dtype(df[c]):
             sample = df[c].dropna().head(50)
             if len(sample) and pd.to_datetime(sample, errors="coerce").notna().mean() > 0.9:
                 return c
@@ -68,6 +69,8 @@ def find_date_column(df: pd.DataFrame) -> str:
 def read_stations(root: Path) -> pd.DataFrame:
     st = read_csv(root / "stations.csv")
     st.columns = [c.strip().lower() for c in st.columns]
+    if "station_id" in st.columns:
+        st = st.rename(columns={"station_id": "id"})
     missing = {"id", "name"} - set(st.columns)
     if missing:
         raise ValueError(f"stations.csv : colonnes manquantes {missing}, trouvé {list(st.columns)}")
@@ -86,11 +89,16 @@ def _read_folder(root: Path, sub: str, stations: pd.DataFrame, hourly: bool) -> 
         if key not in by_key.index:
             raise ValueError(f"{path} : station '{key}' absente de stations.csv")
         df = read_csv(path)
+        df = df.drop(columns=[c for c in df.columns if c.strip().lower() in ("station_id", "id")])
         dcol = find_date_column(df)
         stamp = pd.to_datetime(df.pop(dcol), errors="coerce")
         if hourly:
+            day = stamp.dt.normalize()
+            if "heure" in df.columns:
+                # heure de 1 à 24 : fin de l'heure mesurée, rattachée au jour date_j.
+                stamp = day + pd.to_timedelta(pd.to_numeric(df["heure"], errors="coerce"), unit="h")
             df.insert(0, "datetime", stamp)
-            df.insert(1, "date", stamp.dt.normalize())
+            df.insert(1, "date", day)
         else:
             df.insert(0, "date", stamp.dt.normalize())
         df.insert(0, "station_name", by_key.at[key, "name"])

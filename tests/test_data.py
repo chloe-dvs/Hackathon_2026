@@ -1,6 +1,6 @@
 """Tests de src/data.py sur des dossiers synthétiques au format du kit.
 
-Les noms de colonnes météo sont inventés (les en-têtes INRAE réels seront vérifiés sur sample/).
+En-têtes calqués sur code_kit/sample (station_id, date_j, heure...), valeurs synthétiques.
 """
 
 import numpy as np
@@ -15,18 +15,19 @@ def write_kit_dir(root, stations, days, with_target=True, sep=";"):
     (root / "daily").mkdir(parents=True)
     (root / "hourly").mkdir()
     rng = np.random.default_rng(0)
-    rows = [{"id": sid, "name": name, "altitude": 100 + sid, "longitude": 2.0, "latitude": 45.0}
+    rows = [{"station_id": sid, "name": name, "altitude": 100 + sid, "longitude": 2.0, "latitude": 45.0}
             for sid, name in stations]
     pd.DataFrame(rows).to_csv(root / "stations.csv", index=False)
     for sid, _ in stations:
         n = len(days)
         rh = rng.uniform(40, 100, n)
-        daily = pd.DataFrame({"DATE": days.strftime("%Y-%m-%d"), "UM": rh, "RR": rng.exponential(1, n)})
+        daily = pd.DataFrame({"station_id": sid, "date_j": days.strftime("%Y-%m-%d"),
+                              "um": rh, "rr": rng.exponential(1, n)})
         daily["dh"] = np.clip((rh - 70) / 30 * 24, 0, 24) if with_target else np.nan
         daily.to_csv(root / "daily" / f"{sid}.csv", index=False, sep=sep)
-        hours = pd.date_range(days[0], days[-1] + pd.Timedelta(hours=23), freq="h")
-        hourly = pd.DataFrame({"DATE": hours.strftime("%Y-%m-%d %H:%M"),
-                               "T": rng.normal(10, 5, len(hours)), "h": np.nan})
+        hourly = pd.DataFrame({"station_id": sid, "date_j": np.repeat(days.strftime("%Y-%m-%d"), 24),
+                               "heure": np.tile(np.arange(1, 25), n),
+                               "t": rng.normal(10, 5, 24 * n), "h": np.nan})
         hourly.to_csv(root / "hourly" / f"{sid}.csv", index=False, sep=sep)
 
 
@@ -43,9 +44,9 @@ def kit(tmp_path):
 
 def test_read_dir_columns(kit):
     raw = read_dir(kit[1], for_training=False)
-    assert {"station_id", "station_name", "date", "altitude", "UM", "RR", "dh"} <= set(raw.daily.columns)
+    assert {"station_id", "station_name", "date", "altitude", "um", "rr", "dh"} <= set(raw.daily.columns)
     assert len(raw.daily) == 2 * 10
-    assert {"station_id", "datetime", "date", "T"} <= set(raw.hourly.columns)
+    assert {"station_id", "datetime", "date", "t"} <= set(raw.hourly.columns)
     assert len(raw.hourly) == 2 * 10 * 24
 
 
@@ -60,14 +61,14 @@ def test_training_drops_test_stations_and_years(kit):
 
 def test_blocks_interface(kit):
     def daily_mean_t(daily, hourly):
-        m = hourly.groupby(["station_id", "date"])["T"].mean().rename("t_mean")
+        m = hourly.groupby(["station_id", "date"])["t"].mean().rename("t_mean")
         return daily[["station_id", "date"]].join(m, on=["station_id", "date"])[["t_mean"]]
 
     X = load_test(kit[1], blocks=[daily_mean_t])
     assert X["t_mean"].notna().all()
 
     def bad(daily, hourly):
-        return pd.DataFrame({"UM": daily["UM"]})
+        return pd.DataFrame({"um": daily["um"]})
 
     with pytest.raises(ValueError):
         load_test(kit[1], blocks=[bad])
@@ -79,3 +80,11 @@ def test_end_to_end_predict_format(kit):
     assert len(out) == 2 * 10
     assert out["dh"].between(0, 24).all()
     assert not out.duplicated(["station_id", "date"]).any()
+    assert out["date"].iloc[0] == "2023-01-01"
+
+
+def test_hourly_hour_24_stays_on_its_day(kit):
+    raw = read_dir(kit[1], for_training=False)
+    last = raw.hourly[raw.hourly["heure"] == 24].iloc[0]
+    assert last["date"] == pd.Timestamp("2023-01-01")
+    assert last["datetime"] == pd.Timestamp("2023-01-02 00:00")
