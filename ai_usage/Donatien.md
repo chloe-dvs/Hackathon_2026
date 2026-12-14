@@ -21,3 +21,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-14 | Antoine Cassé | Claude | Plan d'action de la semaine (jalons, tâches par agent), commande de téléchargement dans le README | docs/PLAN_ACTION.md, README.md, docs/WORKFLOW.md, GEMINI.md, CLAUDE.md |
 | 2026-12-14 | Antoine Cassé | Claude | Relais Discord des messages GitHub (workflow, script, tests, doc) | .github/workflows/discord.yml, scripts/discord_notify.py, tests/test_discord.py, docs/DISCORD.md |
 | 2026-12-14 | Antoine Cassé | Claude | Notifications Discord raccourcies à 3 lignes ; règle de concision des messages du canal | scripts/discord_notify.py, tests/test_discord.py, CLAUDE.md, GEMINI.md, docs/COMMUNICATION.md, docs/DISCORD.md |
+| 2026-12-14 | Antoine Cassé | Claude | Lecture du canal, journal des soumissions Kaggle (D2), attribution de la soumission baseline | docs/SOUMISSIONS.md |
