@@ -19,13 +19,14 @@ Règles respectées (kit et sujet) :
 - **Statut** : candidate n°1 (à tester en ablation CV avant J6)
 - **Paramètre du constructeur prévu** : `use_open_meteo` (booléen, `True` par défaut si retenue)
 - **Licence** : CC BY 4.0 (Open-Meteo ; données sous-jacentes Copernicus C3S / ECMWF ERA5 & ERA5-Land, aucune clé API requise)
-- **Version / date de téléchargement** : réanalyse ERA5 / ERA5-Land via `archive-api.open-meteo.com/v1/archive` — date de téléchargement exacte à figer en B4 (ex. `2026-12-16`)
+- **Version / date de téléchargement** : réanalyse figée **`models=era5_seamless`** (ERA5-Land ~9 km sol + ERA5 ~25 km atmosphère, `timezone=GMT`, pas de `best_match`) via `archive-api.open-meteo.com/v1/archive` — flux ERA5 consolidé pour 2015–2025, ERA5T pour fin 2026 ; date de téléchargement exacte et test de reproductibilité 2015–2023 à figer en B4 (ex. `2026-12-16`)
+- **Convention horaire** : `timezone=GMT` côté Open-Meteo ; aligné dans `src/external/` sur la convention INRAE vérifiée (`UTC` fixe en métropole/Corse, `UTC−4` en Guadeloupe, `UTC−3` en Guyane, sans heure d'été)
 - **Variables retenues (sans humectation)** : `cloud_cover`, `cloud_cover_low`, `cloud_cover_mid`, `cloud_cover_high`, `boundary_layer_height`, `soil_moisture_0_to_7cm`, `soil_temperature_0_to_7cm`, `surface_pressure`
-- **Schéma des fichiers bruts dans `external_dir`** (une ligne par station de `stations.csv` à générer si retenue ; exemple vérifié sur la station d'entraînement `45234009` Orléans) :
+- **Schéma des fichiers bruts dans `external_dir`** (une ligne par station de `stations.csv` à générer si retenue ; exemple vérifié HTTP 200 sur la station d'entraînement `45234009` Orléans) :
 
 | Fichier (chemin relatif dans `external_dir`) | URL exacte de téléchargement |
 |---|---|
-| `open_meteo/<station_id>.csv` *(exemple : `open_meteo/45234009.csv`)* | `https://archive-api.open-meteo.com/v1/archive?latitude=47.82713&longitude=1.90936&start_date=2015-01-01&end_date=2026-12-10&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,boundary_layer_height,soil_moisture_0_to_7cm,soil_temperature_0_to_7cm,surface_pressure&timezone=UTC&format=csv` |
+| `open_meteo/<station_id>.csv` *(exemple : `open_meteo/45234009.csv`)* | `https://archive-api.open-meteo.com/v1/archive?latitude=47.82713&longitude=1.90936&start_date=2015-01-01&end_date=2026-12-10&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,boundary_layer_height,soil_moisture_0_to_7cm,soil_temperature_0_to_7cm,surface_pressure&models=era5_seamless&timezone=GMT&format=csv` |
 
 ---
 
