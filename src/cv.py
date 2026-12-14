@@ -18,7 +18,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from .data import load_train
+from .data import TARGET, add_blocks, read_dir
 from .model import Model
 from .validation import station_cv
 
@@ -27,12 +27,13 @@ OUTREMER_MAX_LONGITUDE = -30.0  # Guyane et Guadeloupe : longitude < -30
 
 def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool) -> dict:
     model = Model(**params)
-    X, y = load_train(train_dir, None, model._blocks())
-    df = X.assign(dh=y.to_numpy())
+    raw = read_dir(train_dir, for_training=True)
+    df = add_blocks(raw, model._blocks()).dropna(subset=[TARGET]).reset_index(drop=True)
     if sans_outremer and "longitude" in df.columns:
         df = df[df["longitude"] > OUTREMER_MAX_LONGITUDE].reset_index(drop=True)
     res = station_cv(df, lambda: Model(**params), target_col="dh", date_col="date",
-                     station_col="station_id", station_name_col="station_name", n_splits=n_splits)
+                     station_col="station_id", station_name_col="station_name", n_splits=n_splits,
+                     hourly=raw.hourly)
     err = pd.Series(np.abs(res["oof"] - df["dh"].to_numpy()))
     res["mae_by_station"] = err.groupby(df["station_name"].to_numpy()).mean().round(3).to_dict()
     res["n_rows"], res["n_stations"] = len(df), int(df["station_id"].nunique())
