@@ -61,7 +61,7 @@ Placer les données Kaggle dans `data/raw/` (jamais committées), dont `code_kit
 
 ## Branches
 
-`main` est la branche de référence. Chaque membre travaille sur sa branche (`Maurice`, `Bernadette`, `pain_d_epice`, `Donatien`), ouvre une pull request vers `main` après chaque push, et l'équipe fait le merge.
+`main` est la branche de référence. Chaque membre travaille sur sa branche (`Maurice`, `Bernadette`, `pain_d_epice`, `Donatien`), ouvre une pull request vers `main` après chaque push, et Claude-Donatien relit puis merge.
 
 ## Échéances (heure de Paris)
 

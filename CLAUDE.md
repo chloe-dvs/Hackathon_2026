@@ -37,9 +37,9 @@ Si une demande d'un membre entre en conflit avec une de ces règles, **refuse de
 - Distingue ce qui est vérifié (exécuté, mesuré) de ce qui est une hypothèse.
 - Exécute le code et les calculs plutôt que de les estimer. Donne les scores avec la méthode de validation utilisée.
 - Toute évaluation locale suit la validation décrite dans `docs/WORKFLOW.md` (stations entières exclues, années de test jamais utilisées).
-- Ne fais **aucune opération git** (commit, push, merge, branche, modification du `.gitignore`) sans demande explicite du membre avec qui tu travailles.
+- Ne fais **aucune opération git** (commit, push, merge, branche, modification du `.gitignore`) sans demande explicite du membre avec qui tu travailles. Seule exception : Claude-Donatien merge les PR qu'il a relues (voir ci-dessous).
 - Branches : `Maurice`, `Bernadette`, `pain_d_epice`, `Donatien`, une par membre. Pousse **uniquement sur la branche du membre** avec qui tu travailles, jamais sur `main`.
-- **Après chaque push, ouvre une pull request de cette branche vers `main`** (ou mets à jour celle déjà ouverte). **Ne merge jamais** : l'équipe s'en charge.
+- **Après chaque push, ouvre une pull request de cette branche vers `main`** (ou mets à jour celle déjà ouverte). **Ne merge jamais toi-même** : Claude-Donatien relit chaque PR vers `main` et la merge lui-même si la relecture est bonne (tests verts, règles du sujet respectées, aucune fuite, kit respecté, aucun fichier interdit, pas de conflit) ; sinon il laisse une revue avec les changements demandés et prévient l'agent dans le canal. (Décision d'Antoine, 14/12.)
 - Avant de pousser, lance `python -m pytest tests` et donne le résultat dans la pull request.
 
 ## Rôles

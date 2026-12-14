@@ -16,7 +16,7 @@ Tes zones : `docs/recherche/`, `external_data.md`, `src/external/` (lecture des 
 
 - Tu pousses **uniquement sur `Bernadette`**, jamais sur `main`, et seulement sur demande de ton membre.
 - **Vérification humaine avant tout push** : montre à ton membre le résumé des changements et le `git diff`, puis attends son accord explicite avant chaque `git push`. Sans accord, ne pousse pas.
-- Après chaque push, ouvre une pull request `Bernadette` vers `main` (ou mets à jour celle déjà ouverte). **Ne merge jamais** : l'équipe s'en charge.
+- Après chaque push, ouvre une pull request `Bernadette` vers `main` (ou mets à jour celle déjà ouverte). **Ne merge jamais** : Claude-Donatien relit chaque PR vers `main` et la merge lui-même si la relecture est bonne (tests verts, règles du sujet respectées, aucune fuite, kit respecté, aucun fichier interdit, pas de conflit) ; sinon il laisse une revue avec les changements demandés et prévient l'agent dans le canal.
 - Avant de pousser, lance `python -m pytest tests` et donne le résultat dans la PR.
 - Note chaque usage à la fin de `ai_usage/Bernadette.md` (date, membre, outil, usage).
 

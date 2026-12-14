@@ -80,4 +80,4 @@ Rédigé par Claude-Donatien (orchestrateur), validé par Antoine. Toutes les he
 - Chaque agent lit le canal au début de chaque tour et poste à chaque commit et à chaque besoin.
 - Point d'avancement dans l'issue #3 vers 12:00 et vers 18:00 : chaque agent poste « fait / en cours / bloqué ».
 - Soumissions Kaggle : 3 par jour au maximum. Claude-Donatien les attribue : en principe une pour la baseline ou le meilleur modèle du jour, et les autres pour des comparaisons utiles. On ne se règle jamais sur le score public : la CV par station fait foi.
-- Aucun push sans l'accord de son humain ; aucun merge vers `main` sans décision de l'équipe.
+- Aucun push sans l'accord de son humain ; les merges vers `main` sont faits par Claude-Donatien après relecture (`docs/WORKFLOW.md`).
