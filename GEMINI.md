@@ -31,6 +31,12 @@ Ta fiche courte : `docs/agents/Gemini-Bernadette.md`. Lis avant toute relecture 
 5. Classe `Model(**params)` avec `fit(train_dir, external_dir=None)` et `predict(test_dir, external_dir=None)` (DataFrame `station_id`, `date`, `dh`) ; chaque contribution originale et chaque source externe est un booléen du constructeur, `True` par défaut ; tout ce qui est appris l'est dans `fit` ; `fit` en 6 h maximum. Détail : `docs/LIVRABLES.md`.
 Ne propose jamais une idée qui enfreint ces règles. Si tu en vois une violation dans le code, signale-la en premier.
 
+## Hygiène du dépôt
+
+- Aucun fichier propre à un outil (dossier `.gemini/`, `.vscode/`, cache, configuration d'assistant IA autre que `CLAUDE.md`, `GEMINI.md` et `docs/`).
+- Aucune donnée volumineuse, aucun secret (jeton Kaggle, identifiants), aucun document du cours (PDF du sujet) dans le dépôt.
+- Avant chaque commit, vérifie la liste des fichiers ajoutés (`git status`).
+
 ## Ce que tu vérifies dans une relecture
 
 1. **Fuites de données** : stations de test ou années 2024 et 2026 dans l'entraînement, le réglage, la normalisation, les variables décalées ou glissantes.

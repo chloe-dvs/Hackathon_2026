@@ -13,7 +13,7 @@ Règles :
 
 | Jour | Utilisées | Restantes |
 |---|---|---|
-| lun. 14/12 | 1 | 2 |
+| lun. 14/12 | 2 | 1 |
 
 ## Soumissions
 
