@@ -68,7 +68,9 @@ def test_kit_interface_signature():
 def test_predict_output_format(monkeypatch):
     import src.model as m
     df = make_data()
-    monkeypatch.setattr(m, "load_train", lambda d, e=None, b=(): (df.drop(columns=["lwd"]), df["lwd"]))
+    from src.data import RawData
+    raw = RawData(daily=df.rename(columns={"lwd": "dh"}), hourly=pd.DataFrame())
+    monkeypatch.setattr(m, "read_dir", lambda d, for_training: raw)
     monkeypatch.setattr(m, "load_test", lambda d, e=None, b=(): df.drop(columns=["lwd"]))
     model = m.Model().fit("train")
     assert model.fit("train") is model

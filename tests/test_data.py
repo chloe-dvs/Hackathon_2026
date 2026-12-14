@@ -88,3 +88,41 @@ def test_hourly_hour_24_stays_on_its_day(kit):
     last = raw.hourly[raw.hourly["heure"] == 24].iloc[0]
     assert last["date"] == pd.Timestamp("2023-01-01")
     assert last["datetime"] == pd.Timestamp("2023-01-02 00:00")
+
+
+def test_target_weights_only_in_fit(kit, monkeypatch):
+    calls = []
+
+    def nettoyage(daily, hourly):
+        calls.append((len(daily), "dh" in daily.columns, "h" in hourly.columns))
+        poids = pd.Series(1.0, index=daily.index)
+        poids.iloc[:5] = 0.0                      # 5 jours retirés
+        corrige = pd.Series(np.nan, index=daily.index)
+        corrige.iloc[5:8] = 12.0                  # 3 jours corrigés
+        return poids, corrige
+
+    monkeypatch.setattr(Model, "TARGET_WEIGHTS", [("use_nettoyage", nettoyage)])
+    model = Model().fit(str(kit[0]))
+    assert calls == [(2 * 7, True, True)]         # stations et années de test déjà retirées
+    model.predict(str(kit[1]))
+    assert len(calls) == 1                        # jamais appelé dans predict
+
+    model_off = Model()
+    model_off.use_nettoyage = False
+    model_off.fit(str(kit[0]))
+    assert len(calls) == 1                        # booléen à False : désactivé
+
+
+def test_target_weights_in_each_cv_fold(tmp_path, monkeypatch):
+    from src.cv import run_cv
+    train = tmp_path / "train"
+    write_kit_dir(train, [(i, f"S{i}") for i in range(1, 5)], pd.date_range("2022-01-01", "2022-01-31"))
+    seen = []
+
+    def nettoyage(daily, hourly):
+        seen.append(set(daily["station_id"]))
+        return pd.Series(1.0, index=daily.index), None
+
+    monkeypatch.setattr(Model, "TARGET_WEIGHTS", [("use_nettoyage", nettoyage)])
+    run_cv(str(train), {}, n_splits=2, sans_outremer=False)
+    assert len(seen) == 2 and all(len(s) == 2 for s in seen)   # seulement les stations du pli
