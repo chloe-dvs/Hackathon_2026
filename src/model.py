@@ -1,15 +1,20 @@
 """Classe Model demandée par le sujet (section 5) et les règles Kaggle.
 
-Interface imposée : fit(train_dir) et predict(test_dir), selon code_kit/README.md
-(onglet Data de la compétition). Les organisateurs relancent le code avec le script du kit,
-sur les données complètes, une fois tel quel puis une fois par contribution désactivée.
+Interface imposée par le kit (docs/LIVRABLES.md) :
+- Model(**params) : chaque contribution originale et chaque source externe est un booléen,
+  True par défaut ;
+- fit(train_dir, external_dir=None) : tout le prétraitement et l'entraînement, retourne self ;
+- predict(test_dir, external_dir=None) : DataFrame station_id, date, dh, une ligne par station
+  et par jour de test_dir/daily, dh en heures (0 à 24).
+Les organisateurs relancent le code avec run.py du kit, sur les données complètes, une fois
+tel quel puis une fois par contribution désactivée. Le fichier rendu sera model.py à la racine
+du dossier de l'équipe (à partir de team_template/model.py du kit).
 
-À COMPLÉTER après lecture de code_kit/README.md :
-- load_train / load_test : lecture des fichiers de train_dir et test_dir ;
-- la valeur de retour de predict (format attendu par le script du kit).
+À COMPLÉTER (Claude-Maurice) : load_train / load_test, à partir de stations.csv, daily/ et
+hourly/ (colonnes du dépôt INRAE).
 
 Règles :
-- chaque contribution originale est un paramètre booléen du constructeur (3 au maximum) ;
+- 3 contributions originales au maximum ;
 - fit tourne en 6 heures maximum sur les conteneurs de calcul ;
 - fit n'utilise aucune ligne de station de test ni d'année de test.
 """
@@ -28,21 +33,25 @@ MAX_HOURS = 24.0
 TRAINING_BUDGET_SECONDS = 6 * 3600
 
 
-def load_train(train_dir: str) -> tuple[pd.DataFrame, pd.Series]:
-    """Lit train_dir et renvoie (entrées, durée d'humectation). Format : voir code_kit/README.md."""
-    raise NotImplementedError("Lire code_kit/README.md et implémenter la lecture de train_dir.")
+def load_train(train_dir: str, external_dir: str | None = None) -> tuple[pd.DataFrame, pd.Series]:
+    """Lit train_dir (stations.csv, daily/, hourly/) et renvoie (entrées journalières, dh).
+
+    Les entrées doivent contenir au moins station_id, date et le nom de station (garde-fou).
+    """
+    raise NotImplementedError("À implémenter : lecture de stations.csv, daily/ et hourly/.")
 
 
-def load_test(test_dir: str) -> pd.DataFrame:
-    """Lit test_dir et renvoie les entrées à prédire. Format : voir code_kit/README.md."""
-    raise NotImplementedError("Lire code_kit/README.md et implémenter la lecture de test_dir.")
+def load_test(test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
+    """Lit test_dir et renvoie une ligne par station et par jour de test_dir/daily."""
+    raise NotImplementedError("À implémenter : lecture de stations.csv, daily/ et hourly/.")
 
 
 class Model:
     """Baseline : gradient boosting en perte absolue sur les colonnes numériques.
 
-    Ajouter chaque contribution originale comme booléen, par exemple :
-        def __init__(self, use_dew_model: bool = True, ...):
+    Ajouter chaque contribution originale et chaque source externe comme booléen,
+    True par défaut, par exemple :
+        def __init__(self, use_dew_model: bool = True, use_era5: bool = True, ...):
     et la tester avec True puis False (étude d'ablation).
     """
 
@@ -58,13 +67,17 @@ class Model:
 
     # Interface imposée par le kit
 
-    def fit(self, train_dir: str) -> "Model":
-        X, y = load_train(train_dir)
+    def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
+        X, y = load_train(train_dir, external_dir)
         return self.fit_frame(X, y)
 
-    def predict(self, test_dir: str):
-        X = load_test(test_dir)
-        return self.predict_frame(X)
+    def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
+        X = load_test(test_dir, external_dir)
+        return pd.DataFrame({
+            "station_id": X["station_id"].to_numpy(),
+            "date": X[self.date_col].to_numpy(),
+            "dh": self.predict_frame(X),
+        })
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
 
