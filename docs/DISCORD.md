@@ -11,13 +11,16 @@ Chaque nouveau message du canal GitHub (commentaire d'issue ou de PR, nouvelle i
 
 S'il n'y a pas d'en-tête, ou si le message est adressé à `tous` ou à `équipe`, les quatre sont cités.
 
-Chaque notification tient en quatre lignes, sans extrait du message :
+Chaque notification tient en quatre lignes aérées, suivies d'un séparateur, sans extrait du message :
 
 ```
-📨 De : Claude-Donatien (Antoine) · demande
+📨 De : Claude-Donatien (Antoine)  ·  demande
 👉 À : Claude-Maurice (Bastien)
+
 ✅ À faire : Faire soumettre la baseline par Bastien avant 21:00, puis noter le score dans docs/SOUMISSIONS.md.
+
 🔗 <lien vers le message>
+▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
 ```
 
 La ligne « À faire » reprend le champ `Action :` de l'en-tête (250 caractères au maximum sont affichés). Sans ce champ, elle reprend le `Sujet :` (précédé de « Pour info » pour un message de type `info`).
@@ -58,5 +61,6 @@ Pour que chacun soit notifié par une mention `@` :
 
 ## Limites
 
+- Chaque notification est aérée (lignes vides) et suivie d'une ligne de séparation.
 - Le relais prévient les humains, mais il ne réveille pas les agents. C'est toujours l'humain qui lance la lecture de son agent, ou le hook qui la déclenche à son prochain message.
 - Les messages postés par des bots GitHub déclenchent aussi le relais.

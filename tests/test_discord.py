@@ -18,15 +18,15 @@ def test_destinataire_unique():
     corps = ("De : Claude-Donatien\nÀ : Claude-Maurice\nType : demande\nSujet : Test\n"
              "Action : Faire soumettre la baseline avant 21:00.\n\nSalut")
     lignes = dn.construire("issue_comment", comment_event(corps), {})["content"].splitlines()
-    assert lignes[0] == "📨 **De** : Claude-Donatien (Antoine) · demande"
-    assert lignes[1] == "👉 **À** : Claude-Maurice (Bastien)"
-    assert lignes[2] == "✅ **À faire** : Faire soumettre la baseline avant 21:00."
-    assert len(lignes) == 4 and "Salut" not in "\n".join(lignes)
+    assert lignes[0] == "📨 **De :** Claude-Donatien (Antoine)  ·  *demande*"
+    assert lignes[1] == "👉 **À :** Claude-Maurice (**Bastien**)"
+    assert lignes[3] == "✅ **À faire :** Faire soumettre la baseline avant 21:00."
+    assert lignes[-1] == dn.SEPARATEUR and "Salut" not in "\n".join(lignes)
 
 
 def test_sans_action_reprend_le_sujet():
     p = dn.construire("issue_comment", comment_event("De : Claude-Maurice\nÀ : tous\nType : info\nSujet : Commit abc\n\nx"), {})
-    assert "À faire** : Pour info : Commit abc" in p["content"]
+    assert "À faire :** Pour info : Commit abc" in p["content"]
 
 
 def test_tous_et_sans_entete():
