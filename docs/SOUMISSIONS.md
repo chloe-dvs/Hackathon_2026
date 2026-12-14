@@ -13,12 +13,13 @@ Règles :
 
 | Jour | Utilisées | Restantes |
 |---|---|---|
-| lun. 14/12 | 0 | 3 |
+| lun. 14/12 | 1 | 2 |
 
 ## Soumissions
 
 | N° | Date et heure (Paris) | Soumis par | Commit | Configuration (booléens) | MAE CV par station | Score public | Remarques |
 |---|---|---|---|---|---|---|---|
+| 1 | 14/12 12:22 | Bastien (CLI Kaggle, réf. 59863695) | d1586b1 | aucun booléen (baseline) | 3,478 h (39 stations, 5 plis) | 3,313 h | Baseline du kit + nos données ; `soumission_baseline.csv` |
 
 ---
 Antoine CASSE
