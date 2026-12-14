@@ -144,3 +144,13 @@ def test_mae_par_climat(tmp_path):
         res["mae_by_climate"] == {"T3": 6.0, "T8": round(8 / 3, 3), "sans_type": 100.0}
     assert res["mae_climate_mean"] == round((6.0 + 8 / 3) / 2, 3)   # sans_type hors moyenne
     assert res["stations_by_climate"] == {"T3": 1, "T8": 2, "sans_type": 1}
+
+
+def test_run_cv_annees_val_et_graines(tmp_path):
+    from src.cv import run_cv
+    train = tmp_path / "train"
+    write_kit_dir(train, [(i, f"S{i}") for i in range(1, 5)], pd.date_range("2022-12-20", "2023-01-10"))
+    res = run_cv(str(train), {}, n_splits=2, sans_outremer=False, annees_val=[2023], graine=0)
+    assert res["n_rows"] == 4 * 10                       # seuls les jours de 2023 sont évalués
+    assert res["annees_val"] == [2023] and res["graine"] == 0
+    assert np.isfinite(res["mae"])

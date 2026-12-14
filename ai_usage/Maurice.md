@@ -12,3 +12,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : branchement des 5 blocs horaires et du nettoyage (booléens use_*), robustesse aux colonnes vides, tests | src/model.py, tests/ |
 | 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code et analyse : MAE par climat dans src/cv.py (M9), CV du M4 sur le jeu complet, lignes dans RESULTS.md | src/cv.py, tests/, experiments/RESULTS.md |
 | 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Relecture B3 (PR #23) ; MAE CV par climat de la baseline et du M4 ; soumission Kaggle 2 du M4 (sur accord écrit de Bastien) | experiments/RESULTS.md, docs/SOUMISSIONS.md |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : pli « années » (--annees-val) et partitions aléatoires (--graines) dans la CV pour le critère J6, tests | src/cv.py, src/validation.py, tests/ |
