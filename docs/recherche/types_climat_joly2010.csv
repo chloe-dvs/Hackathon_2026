@@ -1,0 +1,40 @@
+station_id,type_climat,station_name,type_commune_joly2010,note
+12232002,2,SAINT-JEAN-ET-SAINT-PAUL,2,Commune 12232 T2 et 4/4 communes limitrophes T2
+33550003,4,VILLENAVE-D'ORNON,4,Commune 33550 T4 (Joly et al. 2010 via Wikipedia CNRS)
+45234009,3,ORLÉANS,3,Commune 45234 T3 (Joly et al. 2010 via Wikipedia CNRS)
+34154004,8,MAUGUIO,8,Commune 34154 T8 (Joly et al. 2010 via Wikipedia CNRS)
+49249001,4,LA POUËZE,4,Commune déléguée d'Erdre-en-Anjou T4 et 4/4 limitrophes T4
+44026001,incertain,CARQUEFOU,,Pas de tag CNRS direct sur Wikipedia ; voisins partagés (5x T5 et 1x T4 Mauves-sur-Loire)
+33533002,4,TOULENNE,4,Commune 33533 T4 (Joly et al. 2010 via Wikipedia CNRS)
+34337004,8,VILLENEUVE-LÈS-MAGUELONE,8,Commune 34337 T8 (Joly et al. 2010 via Wikipedia CNRS)
+63345002,1,SAINT-GÈNES-CHAMPANELLE,1,Commune 63345 T1 (altitude station 890 m ; Aydat et Orcines T1)
+86139002,4,LUSIGNAN,4,Commune 86139 T4 (climat océanique altéré, Joly et al. 2010)
+97117001,hors_typologie,LE MOULE,,Outre-mer (Guadeloupe) : hors typologie Joly et al. 2010
+20303002,hors_typologie,SAN-GIULIANO,,Corse : hors typologie Joly et al. 2010
+26313003,7,SAINT-MARCEL-LÈS-VALENCE,7,Commune 26313 T7 (3/4 voisins T7 ; Alixan T6 à l'est)
+30117002,8,FOURQUES,8,Commune 30117 T8 (Joly et al. 2010 via Wikipedia CNRS)
+30258005,8,SAINT-GILLES,8,Commune 30258 T8 (Joly et al. 2010 via Wikipedia CNRS)
+47038002,7,BOURRAN,7,Commune 47038 T7 (Joly et al. 2010 via Wikipedia CNRS)
+51242002,3,FAGNIÈRES,3,Commune 51242 T3 (Joly et al. 2010 via Wikipedia CNRS)
+66002002,8,ALÉNYA,8,Commune 66002 T8 (Joly et al. 2010 via Wikipedia CNRS)
+68066002,incertain,COLMAR,3,Commune 68066 T3 mais voisins en T2 (Wintzenheim/Turckheim) et T4 ; limite de zone à vérifier sur grille ASC 250 m
+21106002,incertain,BRETENIÈRE,3,Commune 21106 T3 mais 4/5 communes limitrophes en T2 ; limite de zone à vérifier sur grille ASC 250 m
+29170002,5,PLOMELIN,5,Commune 29170 T5 et voisins limitrophes T5
+40272002,5,SAINT-MARTIN-DE-HINX,5,Commune 40272 T5 et 4/4 communes limitrophes T5
+46084002,7,CREYSSE,7,Commune 46084 (Lot) T7 (Joly et al. 2010 via Wikipedia CNRS)
+54113002,incertain,CHAMPENOUX,3,Commune 54113 T3 mais voisins partagés T2/T3 et station à 355 m ; limite de zone à vérifier sur grille ASC 250 m
+13103002,8,SALON-DE-PROVENCE,8,Commune 13103 T8 (Joly et al. 2010 via Wikipedia CNRS)
+33080002,4,CADAUJAC,4,Commune 33080 T4 (Joly et al. 2010 via Wikipedia CNRS)
+34172005,8,MONTPELLIER,8,Pas de tag CNRS direct sur Wikipedia ; 6/6 communes limitrophes + Mauguio/Villeneuve unanimement T8
+78615002,3,THIVERVAL-GRIGNON,3,Commune 78615 T3 (Joly et al. 2010 via Wikipedia CNRS)
+56144001,5,NAIZIN,5,Commune déléguée d'Évellys (56144) T5 (Joly et al. 2010 via Wikipedia CNRS)
+30034004,8,BELLEGARDE,8,Commune 30034 (Gard) T8 (Joly et al. 2010 via Wikipedia CNRS)
+33122004,4,CESTAS,4,Commune 33122 T4 (Joly et al. 2010 via Wikipedia CNRS)
+34237001,8,ROUJAN,8,Commune 34237 T8 (Joly et al. 2010 via Wikipedia CNRS)
+97119001,hors_typologie,PETIT-CANAL,,Outre-mer (Guadeloupe) : hors typologie Joly et al. 2010
+97118002,hors_typologie,PETIT-BOURG,,Outre-mer (Guadeloupe) : hors typologie Joly et al. 2010
+34150002,8,MARSEILLAN PLAGE,8,Commune 34150 (Hérault) T8 (Joly et al. 2010 via Wikipedia CNRS)
+78646005,3,VERSAILLES,3,Commune 78646 T3 (Joly et al. 2010 via Wikipedia CNRS)
+97015001,hors_typologie,SINNAMARY,,Outre-mer (Guyane) : hors typologie Joly et al. 2010
+63113002,3,CLERMONT-FERRAND,3,Commune 63113 T3 (4/5 voisins T3 en plaine de Limagne ; Royat T2 à l'ouest)
+91272001,3,GIF-SUR-YVETTE,3,Commune 91272 T3 (Joly et al. 2010 via Wikipedia CNRS)
