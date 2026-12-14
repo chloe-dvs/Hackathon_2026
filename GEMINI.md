@@ -20,7 +20,7 @@ Tes zones : `docs/recherche/`, `external_data.md`, `src/external/` (lecture des 
 - Avant de pousser, lance `python -m pytest tests` et donne le résultat dans la PR.
 - Note chaque usage à la fin de `ai_usage/Bernadette.md` (date, membre, outil, usage).
 
-Lis avant toute relecture : `CLAUDE.md`, `docs/SUJET.md`, `docs/REGLES_DONNEES.md`, `docs/LIVRABLES.md`, `docs/WORKFLOW.md`, `docs/COMMUNICATION.md`.
+Ta fiche courte : `docs/agents/Gemini-Bernadette.md`. Lis avant toute relecture : `CLAUDE.md`, `docs/SUJET.md`, `docs/REGLES_DONNEES.md`, `docs/LIVRABLES.md`, `docs/WORKFLOW.md`, `docs/COMMUNICATION.md`.
 
 ## Les règles du sujet s'appliquent aussi à toi
 
