@@ -1,6 +1,4 @@
-# À aligner sur les dépendances imposées par le README du kit Kaggle (onglet Data).
-# Versions vérifiées localement le 2026-12-14 : numpy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0.
-numpy
-pandas
-scikit-learn
-pytest
+# Versions exactes exigées par le kit (code_kit/team_template/requirements.txt, 14/12/2026).
+numpy==2.5.5
+pandas==3.1.1
+scikit-learn==1.9.1

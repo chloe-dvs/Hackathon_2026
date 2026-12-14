@@ -58,5 +58,20 @@ def test_model_predictions_in_range_and_cv_runs():
 
 def test_kit_interface_signature():
     import inspect
-    assert list(inspect.signature(Model.fit).parameters) == ["self", "train_dir"]
-    assert list(inspect.signature(Model.predict).parameters) == ["self", "test_dir"]
+    fit_params = inspect.signature(Model.fit).parameters
+    pred_params = inspect.signature(Model.predict).parameters
+    assert list(fit_params) == ["self", "train_dir", "external_dir"]
+    assert list(pred_params) == ["self", "test_dir", "external_dir"]
+    assert fit_params["external_dir"].default is None and pred_params["external_dir"].default is None
+
+
+def test_predict_output_format(monkeypatch):
+    import src.model as m
+    df = make_data()
+    monkeypatch.setattr(m, "load_train", lambda d, e=None, b=(): (df.drop(columns=["lwd"]), df["lwd"]))
+    monkeypatch.setattr(m, "load_test", lambda d, e=None, b=(): df.drop(columns=["lwd"]))
+    model = m.Model().fit("train")
+    assert model.fit("train") is model
+    out = model.predict("test")
+    assert list(out.columns) == ["station_id", "date", "dh"]
+    assert len(out) == len(df) and out["dh"].between(0, 24).all()

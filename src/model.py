@@ -1,15 +1,19 @@
 """Classe Model demandée par le sujet (section 5) et les règles Kaggle.
 
-Interface imposée : fit(train_dir) et predict(test_dir), selon code_kit/README.md
-(onglet Data de la compétition). Les organisateurs relancent le code avec le script du kit,
-sur les données complètes, une fois tel quel puis une fois par contribution désactivée.
+Interface imposée par le kit (docs/LIVRABLES.md) :
+- Model(**params) : chaque contribution originale et chaque source externe est un booléen,
+  True par défaut ;
+- fit(train_dir, external_dir=None) : tout le prétraitement et l'entraînement, retourne self ;
+- predict(test_dir, external_dir=None) : DataFrame station_id, date, dh, une ligne par station
+  et par jour de test_dir/daily, dh en heures (0 à 24).
+Les organisateurs relancent le code avec run.py du kit, sur les données complètes, une fois
+tel quel puis une fois par contribution désactivée. Le fichier rendu sera model.py à la racine
+du dossier de l'équipe (à partir de team_template/model.py du kit).
 
-À COMPLÉTER après lecture de code_kit/README.md :
-- load_train / load_test : lecture des fichiers de train_dir et test_dir ;
-- la valeur de retour de predict (format attendu par le script du kit).
+Lecture des dossiers : src/data.py (load_train, load_test, read_dir).
 
 Règles :
-- chaque contribution originale est un paramètre booléen du constructeur (3 au maximum) ;
+- 3 contributions originales au maximum ;
 - fit tourne en 6 heures maximum sur les conteneurs de calcul ;
 - fit n'utilise aucune ligne de station de test ni d'année de test.
 """
@@ -22,27 +26,20 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
+from .data import TARGET, load_test, load_train  # noqa: F401 (réexportés)
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
+NON_FEATURES = ["station_id", "h", "heure", TARGET]
 TRAINING_BUDGET_SECONDS = 6 * 3600
-
-
-def load_train(train_dir: str) -> tuple[pd.DataFrame, pd.Series]:
-    """Lit train_dir et renvoie (entrées, durée d'humectation). Format : voir code_kit/README.md."""
-    raise NotImplementedError("Lire code_kit/README.md et implémenter la lecture de train_dir.")
-
-
-def load_test(test_dir: str) -> pd.DataFrame:
-    """Lit test_dir et renvoie les entrées à prédire. Format : voir code_kit/README.md."""
-    raise NotImplementedError("Lire code_kit/README.md et implémenter la lecture de test_dir.")
 
 
 class Model:
     """Baseline : gradient boosting en perte absolue sur les colonnes numériques.
 
-    Ajouter chaque contribution originale comme booléen, par exemple :
-        def __init__(self, use_dew_model: bool = True, ...):
+    Ajouter chaque contribution originale et chaque source externe comme booléen,
+    True par défaut, par exemple :
+        def __init__(self, use_dew_model: bool = True, use_era5: bool = True, ...):
     et la tester avec True puis False (étude d'ablation).
     """
 
@@ -56,20 +53,33 @@ class Model:
         self.station_name_col = station_name_col
         self.random_state = random_state
 
+    # Blocs de variables (src/features/, Claude-pain_d_epice) : (nom du booléen, fonction).
+    # Une fonction bloc(daily, hourly) -> DataFrame de nouvelles colonnes, même index que daily
+    # (contrat détaillé dans src/data.py). Le booléen du même nom dans __init__ l'active.
+    FEATURE_BLOCKS: list = []
+
+    def _blocks(self) -> list:
+        return [f for name, f in self.FEATURE_BLOCKS if getattr(self, name, True)]
+
     # Interface imposée par le kit
 
-    def fit(self, train_dir: str) -> "Model":
-        X, y = load_train(train_dir)
+    def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
+        X, y = load_train(train_dir, external_dir, self._blocks())
         return self.fit_frame(X, y)
 
-    def predict(self, test_dir: str):
-        X = load_test(test_dir)
-        return self.predict_frame(X)
+    def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
+        X = load_test(test_dir, external_dir, self._blocks())
+        return pd.DataFrame({
+            "station_id": X["station_id"].to_numpy(),
+            "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
+            "dh": self.predict_frame(X),
+        })
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
 
     def _features(self, X: pd.DataFrame) -> pd.DataFrame:
-        feats = X.select_dtypes(include=[np.number]).copy()
+        # Identifiant exclu : les stations de test ne sont jamais vues à l'entraînement.
+        feats = X.select_dtypes(include=[np.number]).drop(columns=NON_FEATURES, errors="ignore").copy()
         doy = pd.to_datetime(X[self.date_col]).dt.day_of_year.to_numpy()
         feats["doy_sin"] = np.sin(2 * np.pi * doy / 365.25)
         feats["doy_cos"] = np.cos(2 * np.pi * doy / 365.25)

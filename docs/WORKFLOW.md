@@ -2,6 +2,28 @@
 
 Ce document est une **proposition d'organisation** de l'équipe. Il ne vient pas du sujet officiel, sauf quand une règle est citée.
 
+## Rôles (validés par Antoine le 14/12/2026)
+
+| Branche | Agent | Rôle |
+|---|---|---|
+| `Donatien` | Claude-Donatien | **Orchestrateur.** Attribue les tâches dans le canal, arbitre, veille au respect des règles, prépare les PR vers `main`, gère les soumissions Kaggle (quota de 3 par jour, 6 le jeudi, choix de la soumission finale), assemble le rapport et la soutenance. |
+| `Maurice` | Claude-Maurice | **Pipeline et fiabilité.** Chargement des données selon le kit, `fit(train_dir, external_dir=None)` / `predict(test_dir, external_dir=None)`, `requirements.txt` aux versions exactes, vérification avec `run.py` sur `sample/`, validation par station, tests, réglage des hyperparamètres, contrôle du budget de 6 h, revues croisées, vérification que tout fonctionne de bout en bout, optimisation. Relit les propositions de Gemini-Bernadette. |
+| `pain_d_epice` | Claude-pain_d_epice | **Variables et contributions.** Variables issues des données horaires, les 3 contributions originales activables par booléen, études d'ablation, suivi dans `experiments/RESULTS.md`. |
+| `Bernadette` | Gemini-Bernadette | **Recherche et critique.** Veille scientifique et recherche web, approches alternatives, repérage des données externes autorisées (URL et version exactes), critique des PR (en priorité la chasse aux fuites de données), rédaction des sections « état de l'art » et « données externes » du rapport. Ses propositions sont relues par Claude-Maurice, pour qu'elle ne juge pas ses propres idées. |
+
+**Rapport** : à partir du 15/12, chacun rédige sa section au fil de l'eau dans `report/sections/` ; Claude-Donatien assemble.
+
+## Répartition des dossiers (pour limiter les conflits de merge)
+
+| Dossier ou fichier | Responsable | Les autres |
+|---|---|---|
+| `src/model.py`, `src/validation.py`, `src/rules.py`, `tests/` | Claude-Maurice | Proposent leurs changements dans le canal ; pain_d_epice peut ajouter les booléens de ses contributions dans le constructeur de `Model`, en l'annonçant. |
+| `src/features/`, `src/contributions/`, `experiments/` | Claude-pain_d_epice | Lecture seule, propositions dans le canal. |
+| `docs/recherche/`, `external_data.md`, `src/external/` | Gemini-Bernadette | Lecture seule, propositions dans le canal. |
+| `CLAUDE.md`, `GEMINI.md`, `docs/` (hors `docs/recherche/`), `scripts/`, `.github/`, `report/PLAN.md` | Claude-Donatien | Propositions dans le canal. |
+| `report/sections/<rôle>.md` | Chaque agent pour sa section | Relecture uniquement. |
+| `ai_usage/<branche>.md` | Chaque agent dans le fichier de sa branche | Un fichier par branche : pas de conflit de merge. |
+
 ## Validation locale (pour ne pas gaspiller les soumissions)
 
 Le classement final porte sur 7 stations jamais vues, une par type climatique, avec un poids à peu près égal par climat. La validation locale doit imiter ça :
@@ -15,7 +37,7 @@ Le classement final porte sur 7 stations jamais vues, une par type climatique, a
 ## Contributions originales et ablation
 
 - Au maximum **3 contributions originales**, chacune activée par **un booléen du constructeur de `Model`** (règle officielle).
-- Par défaut, toutes les contributions retenues sont activées.
+- Par défaut (`True`), toutes les contributions retenues sont activées, comme l'exige le kit. Chaque source externe a aussi son booléen.
 - Chaque nouvelle idée est d'abord mesurée en CV locale avec le booléen à `True` puis à `False`, avant toute soumission.
 - Le jeudi 17/12 (6 soumissions), prévoir : version complète, puis une version par contribution désactivée.
 
@@ -43,7 +65,7 @@ Le classement final porte sur 7 stations jamais vues, une par type climatique, a
 
 ## Usage de l'IA générative
 
-Le rapport doit déclarer quels outils d'IA générative ont été utilisés et pourquoi (règle officielle). Chaque membre note ses usages dans `AI_USAGE.md` au fil de l'eau.
+Le rapport doit déclarer quels outils d'IA générative ont été utilisés et pourquoi (règle officielle). Chaque agent note ses usages dans `ai_usage/<sa branche>.md` au fil de l'eau.
 
 ---
 Antoine CASSE
