@@ -9,3 +9,5 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code et analyse : script de CV par station et de soumission (src/cv.py), baseline M3 sur le jeu complet | src/cv.py |
 | 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : point d'entrée TARGET_WEIGHTS (nettoyage de la cible dans fit et dans chaque pli de CV), tests | src/model.py, src/validation.py, src/cv.py, tests/ |
 | 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Soumission Kaggle de la baseline (CLI, sur accord de Bastien) et ligne du journal des soumissions | docs/SOUMISSIONS.md |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : branchement des 5 blocs horaires et du nettoyage (booléens use_*), robustesse aux colonnes vides, tests | src/model.py, tests/ |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code et analyse : MAE par climat dans src/cv.py (M9), CV du M4 sur le jeu complet, lignes dans RESULTS.md | src/cv.py, tests/, experiments/RESULTS.md |

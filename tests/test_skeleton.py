@@ -9,6 +9,10 @@ from src.rules import allowed_for_training, assert_training_allowed, is_test_sta
 from src.validation import station_cv
 
 
+# Ces tests n'ont pas de données horaires : blocs horaires et nettoyage désactivés.
+SANS_HORAIRE = {k: False for k in ("use_humidite", "use_rosee", "use_pluie", "use_nuit", "use_veille", "use_nettoyage")}
+
+
 def make_data(stations=("StationA", "StationB", "StationC", "StationD", "StationE"), years=(2019, 2020)):
     rng = np.random.default_rng(0)
     rows = []
@@ -43,16 +47,16 @@ def test_filters_remove_forbidden_rows():
 def test_model_refuses_forbidden_data():
     df = make_data(stations=("StationA", "Le Rheu"))
     with pytest.raises(ValueError):
-        Model().fit_frame(df.drop(columns=["lwd"]), df["lwd"])
+        Model(**SANS_HORAIRE).fit_frame(df.drop(columns=["lwd"]), df["lwd"])
 
 
 def test_model_predictions_in_range_and_cv_runs():
     df = make_data()
     res = station_cv(df,
-                     Model, "lwd", "date", "station_id", "station_name", climate_col="climate")
+                     lambda: Model(**SANS_HORAIRE), "lwd", "date", "station_id", "station_name", climate_col="climate")
     assert 0 <= res["mae"] < 24
     assert set(res["mae_by_climate"]) == {"c0", "c1"}
-    preds = Model().fit_frame(df.drop(columns=["lwd"]), df["lwd"]).predict_frame(df.drop(columns=["lwd"]))
+    preds = Model(**SANS_HORAIRE).fit_frame(df.drop(columns=["lwd"]), df["lwd"]).predict_frame(df.drop(columns=["lwd"]))
     assert preds.min() >= 0 and preds.max() <= 24
 
 
@@ -72,7 +76,7 @@ def test_predict_output_format(monkeypatch):
     raw = RawData(daily=df.rename(columns={"lwd": "dh"}), hourly=pd.DataFrame())
     monkeypatch.setattr(m, "read_dir", lambda d, for_training: raw)
     monkeypatch.setattr(m, "load_test", lambda d, e=None, b=(): df.drop(columns=["lwd"]))
-    model = m.Model().fit("train")
+    model = m.Model(**SANS_HORAIRE).fit("train")
     assert model.fit("train") is model
     out = model.predict("test")
     assert list(out.columns) == ["station_id", "date", "dh"]
