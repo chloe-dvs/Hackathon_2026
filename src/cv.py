@@ -1,9 +1,14 @@
 """Validation par station sur un train_dir du kit, et fichier de soumission Kaggle.
 
     python -m src.cv --train <train_dir> [--params '{"x": false}'] [--sans-outremer]
+                     [--annees-val 2025] [--graines 0,1,2]
                      [--test <test_dir> --sample-submission <sample_submission.csv> --out <soumission.csv>]
 
-- CV : GroupKFold par station (docs/WORKFLOW.md), MAE globale, par pli et par station.
+- CV : GroupKFold par station (docs/WORKFLOW.md), MAE globale, par pli, par station et par climat.
+- --annees-val : pli « années » ; ces années sont retirées de l'entraînement et seules elles sont
+  évaluées, sur les stations exclues (imite 2026). Critère J6 : ne pas reculer sur ce pli.
+- --graines : une CV par partition aléatoire des stations, pour mesurer le bruit de la MAE par
+  climat (écart-type entre partitions) ; sans cette option, partition fixe de GroupKFold.
 - Temps : durée d'un fit complet sur train_dir (budget de 6 h).
 - Soumission : fit sur tout train_dir, predict sur test_dir, puis colonnes du sample_submission
   (id = <station_id>_<date>, dh). Toutes les lignes du sample_submission doivent être couvertes.
@@ -51,7 +56,8 @@ def mae_par_climat(station_id: pd.Series, err: pd.Series, climats_csv: Path = CL
     }
 
 
-def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool) -> dict:
+def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool,
+           annees_val: list[int] | None = None, graine: int | None = None) -> dict:
     model = Model(**params)
     raw = read_dir(train_dir, for_training=True)
     df = add_blocks(raw, model._blocks()).dropna(subset=[TARGET]).reset_index(drop=True)
@@ -59,11 +65,14 @@ def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool) -> 
         df = df[df["longitude"] > OUTREMER_MAX_LONGITUDE].reset_index(drop=True)
     res = station_cv(df, lambda: Model(**params), target_col="dh", date_col="date",
                      station_col="station_id", station_name_col="station_name", n_splits=n_splits,
-                     hourly=raw.hourly)
+                     hourly=raw.hourly, annees_val=annees_val, graine=graine)
     err = pd.Series(np.abs(res["oof"] - df["dh"].to_numpy()))
+    evalue = err.notna().to_numpy()   # avec annees_val, seules ces années sont évaluées
+    df, err = df[evalue].reset_index(drop=True), err[evalue].reset_index(drop=True)
     res["mae_by_station"] = err.groupby(df["station_name"].to_numpy()).mean().round(3).to_dict()
     res.update(mae_par_climat(df["station_id"], err))
     res["n_rows"], res["n_stations"] = len(df), int(df["station_id"].nunique())
+    res["annees_val"], res["graine"] = annees_val, graine
     del res["oof"]
     return res
 
@@ -89,13 +98,27 @@ def main() -> None:
     ap.add_argument("--params", default="{}")
     ap.add_argument("--n-splits", type=int, default=5)
     ap.add_argument("--sans-outremer", action="store_true")
+    ap.add_argument("--annees-val", default="", help="ex. 2025 ou 2023,2025")
+    ap.add_argument("--graines", default="", help="ex. 0,1,2 : une CV par partition aléatoire")
     ap.add_argument("--test")
     ap.add_argument("--sample-submission")
     ap.add_argument("--out", default="soumission.csv")
     a = ap.parse_args()
     params = json.loads(a.params)
 
-    res = run_cv(a.train, params, a.n_splits, a.sans_outremer)
+    annees_val = [int(x) for x in a.annees_val.split(",") if x.strip()] or None
+    graines = [int(x) for x in a.graines.split(",") if x.strip()]
+    if graines:
+        runs = [run_cv(a.train, params, a.n_splits, a.sans_outremer, annees_val, g) for g in graines]
+        clim = np.array([r["mae_climate_mean"] for r in runs], dtype=float)
+        glob = np.array([r["mae"] for r in runs])
+        res = {"graines": graines, "mae": glob.round(4).tolist(),
+               "mae_climate_mean": clim.round(4).tolist(),
+               "ecart_type_mae": round(float(glob.std(ddof=1)), 4) if len(runs) > 1 else None,
+               "ecart_type_climate_mean": round(float(clim.std(ddof=1)), 4) if len(runs) > 1 else None,
+               "par_graine": runs}
+    else:
+        res = run_cv(a.train, params, a.n_splits, a.sans_outremer, annees_val)
     print(json.dumps(res, indent=1, ensure_ascii=False))
     if a.test:
         fit_s = make_submission(a.train, a.test, a.sample_submission, a.out, params)

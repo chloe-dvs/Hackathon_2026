@@ -81,3 +81,44 @@ def test_predict_output_format(monkeypatch):
     out = model.predict("test")
     assert list(out.columns) == ["station_id", "date", "dh"]
     assert len(out) == len(df) and out["dh"].between(0, 24).all()
+
+
+class _Espion:
+    """Modèle factice qui note les lignes vues en fit et en predict."""
+    vus: list = []
+
+    def fit_frame(self, X, y, **kw):
+        self.vus.append(("fit", X["date"].dt.year.unique().tolist(), set(X["station_id"])))
+        return self
+
+    def predict_frame(self, X):
+        self.vus.append(("predict", X["date"].dt.year.unique().tolist(), set(X["station_id"])))
+        return np.full(len(X), 5.0)
+
+
+def test_cv_annees_val_retire_l_annee_du_fit_et_n_evalue_qu_elle():
+    df = make_data(years=(2019, 2020))
+    _Espion.vus = []
+    res = station_cv(df, _Espion, "lwd", "date", "station_id", "station_name", n_splits=5, annees_val=[2020])
+    fits = [v for v in _Espion.vus if v[0] == "fit"]
+    preds = [v for v in _Espion.vus if v[0] == "predict"]
+    assert len(fits) == 5 and all(v[1] == [2019] for v in fits)          # 2020 jamais vu en fit
+    assert all(v[1] == [2020] for v in preds)                            # seul 2020 est évalué
+    for f, p in zip(fits, preds):
+        assert not f[2] & p[2]                                           # stations exclues du fit
+    oof = res["oof"]
+    en_2020 = (df["date"].dt.year == 2020).to_numpy()
+    assert np.isnan(oof[~en_2020]).all() and not np.isnan(oof[en_2020]).any()
+    attendu = np.abs(5.0 - df.loc[en_2020, "lwd"]).mean()
+    assert res["mae"] == pytest.approx(attendu)
+
+
+def test_cv_graine_change_la_partition_des_stations():
+    df = make_data(stations=tuple(f"S{i}" for i in range(10)), years=(2019,))
+    partitions = []
+    for g in (None, 0, 1):
+        _Espion.vus = []
+        station_cv(df, _Espion, "lwd", "date", "station_id", "station_name", n_splits=5, graine=g)
+        partitions.append(sorted(sorted(v[2]) for v in _Espion.vus if v[0] == "predict"))
+    assert all(sum(len(s) for s in p) == 10 for p in partitions)         # chaque station validée une fois
+    assert len({str(p) for p in partitions}) > 1                         # partitions différentes
