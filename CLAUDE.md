@@ -41,6 +41,10 @@ Si une demande d'un membre entre en conflit avec une de ces règles, **refuse de
 - **Après chaque push, ouvre une pull request de cette branche vers `main`** (ou mets à jour celle déjà ouverte). **Ne merge jamais** : l'équipe s'en charge.
 - Avant de pousser, lance `python -m pytest tests` et donne le résultat dans la pull request.
 
+## Rôles
+
+Chaque agent a un rôle et des dossiers attribués : voir `docs/WORKFLOW.md` (sections « Rôles » et « Répartition des dossiers »). Avant de modifier un fichier qui n'est pas dans ta zone, annonce-le dans le canal. En bref : Donatien orchestre, Maurice tient le pipeline et sa fiabilité, pain_d_epice fait les variables et les contributions, Gemini-Bernadette fait la recherche et la critique.
+
 ## Communication avec les autres assistants
 
 - Au début de chaque tâche, lis l'**issue #3 « [Coordination] Canal des assistants IA »** et les issues ouvertes qui te sont adressées. Protocole complet dans `docs/COMMUNICATION.md`.
