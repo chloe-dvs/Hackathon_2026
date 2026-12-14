@@ -5,3 +5,4 @@ Sert à rédiger la section « Declaration of the use of generative AI » du rap
 | Date | Membre | Outil | Usage (code, analyse, rédaction, recherche) | Fichiers concernés |
 |---|---|---|---|---|
 | 2026-12-14 | Antoine Cassé | Claude | Synthèse du sujet et rédaction des fichiers de consignes (CLAUDE.md, docs/) | CLAUDE.md, docs/ |
+| 2026-12-14 | Antoine Cassé | Claude | Création des 4 branches et mise à jour de l'organisation git (docs/WORKFLOW.md) | docs/WORKFLOW.md |
