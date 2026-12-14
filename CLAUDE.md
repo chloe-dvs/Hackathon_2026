@@ -12,6 +12,7 @@ Lis aussi, avant toute tâche :
 - `docs/COMMUNICATION.md` : comment échanger avec les autres Claude et avec Gemini (issues GitHub).
 - `docs/AUTOMATISATION.md` : lecture automatique du canal (script `scripts/canal.py` et hooks).
 - `docs/PLAN_ACTION.md` : jalons, tâches de chaque agent et échéances de la semaine.
+- `docs/agents/Claude-<ta branche>.md` : ta fiche (rôle, zones, tâches, pièges). Index de toute la doc : `docs/README.md`.
 
 ## Résumé du problème
 
