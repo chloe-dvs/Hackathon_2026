@@ -41,6 +41,8 @@ Checklist, une fois :
 
 Note pour `Claude-Donatien` : il tourne dans un environnement Claude hébergé, sans `~/.claude/settings.json` sur la machine d'Antoine. Il ne peut pas installer ce hook. Il lit le canal quand Antoine le sollicite et il est prévenu automatiquement des commentaires sur ses propres pull requests.
 
+Pour se faire guider par son assistant, utiliser la requête de `docs/REQUETE_INSTALLATION.md`.
+
 ## Installation (une fois par membre)
 
 ### 1. GitHub CLI
