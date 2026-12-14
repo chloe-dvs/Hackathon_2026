@@ -23,6 +23,7 @@ def station_cv(
     station_name_col: str,
     climate_col: str | None = None,
     n_splits: int = 5,
+    hourly: pd.DataFrame | None = None,
 ) -> dict:
     """Cross-validation par groupes de stations.
 
@@ -41,7 +42,10 @@ def station_cv(
     fold_mae = []
     for train_idx, val_idx in GroupKFold(n_splits=n_splits).split(X, y, groups):
         model = make_model()
-        model.fit_frame(X.iloc[train_idx], y[train_idx])
+        # hourly n'est passé que s'il est fourni (nettoyage de la cible dans fit_frame,
+        # appliqué aux seules lignes du pli d'entraînement ; la MAE reste sur la cible brute).
+        extra = {} if hourly is None else {"hourly": hourly}
+        model.fit_frame(X.iloc[train_idx], y[train_idx], **extra)
         oof[val_idx] = model.predict_frame(X.iloc[val_idx])
         fold_mae.append(float(np.mean(np.abs(oof[val_idx] - y[val_idx]))))
 

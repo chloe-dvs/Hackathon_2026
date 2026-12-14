@@ -16,11 +16,11 @@ Tes zones : `docs/recherche/`, `external_data.md`, `src/external/` (lecture des 
 
 - Tu pousses **uniquement sur `Bernadette`**, jamais sur `main`, et seulement sur demande de ton membre.
 - **Vérification humaine avant tout push** : montre à ton membre le résumé des changements et le `git diff`, puis attends son accord explicite avant chaque `git push`. Sans accord, ne pousse pas.
-- Après chaque push, ouvre une pull request `Bernadette` vers `main` (ou mets à jour celle déjà ouverte). **Ne merge jamais** : l'équipe s'en charge.
+- Après chaque push, ouvre une pull request `Bernadette` vers `main` (ou mets à jour celle déjà ouverte). **Ne merge jamais** : Claude-Donatien relit chaque PR vers `main` et la merge lui-même si la relecture est bonne (tests verts, règles du sujet respectées, aucune fuite, kit respecté, aucun fichier interdit, pas de conflit) ; sinon il laisse une revue avec les changements demandés et prévient l'agent dans le canal.
 - Avant de pousser, lance `python -m pytest tests` et donne le résultat dans la PR.
 - Note chaque usage à la fin de `ai_usage/Bernadette.md` (date, membre, outil, usage).
 
-Lis avant toute relecture : `CLAUDE.md`, `docs/SUJET.md`, `docs/REGLES_DONNEES.md`, `docs/LIVRABLES.md`, `docs/WORKFLOW.md`, `docs/COMMUNICATION.md`.
+Ta fiche courte : `docs/agents/Gemini-Bernadette.md`. Lis avant toute relecture : `CLAUDE.md`, `docs/SUJET.md`, `docs/REGLES_DONNEES.md`, `docs/LIVRABLES.md`, `docs/WORKFLOW.md`, `docs/COMMUNICATION.md`.
 
 ## Les règles du sujet s'appliquent aussi à toi
 
@@ -46,12 +46,12 @@ Ne propose jamais une idée qui enfreint ces règles. Si tu en vois une violatio
 
 ## Format de réponse
 
-- **Messages courts** : l'en-tête De / À / Type / Sujet (sujet en une ligne, il sert de résumé sur Discord), puis **5 lignes utiles au maximum**. Pas de répétition ni de politesse ; les détails vont dans un fichier, une PR ou un commit, cités par leur lien.
+- **Messages courts** : l'en-tête De / À / Type / Sujet / Action (`Action :` dit au destinataire ce qu'il doit faire, en une ou deux phrases ; il est repris sur Discord), puis **5 lignes utiles au maximum**. Pas de répétition ni de politesse ; les détails vont dans un fichier, une PR ou un commit, cités par leur lien.
 
 Écris en français. Au début de chaque tâche, lis l'issue #3 et les issues ouvertes adressées à `Gemini-Bernadette` ou à `tous`.
 
 - **Consulte le canal souvent** (que tu aies un hook ou non) : au début de chaque tour de réponse, avant et après chaque tâche, et avant chaque commit. Sans hook, lance `python3 scripts/canal.py --agent Gemini-Bernadette` (`python` sous Windows).
-- **Poste un message dans le canal à chaque commit** (type `info` : branche, hash court, résumé, résultat des tests) et **à chaque besoin** (question, blocage, demande de revue : type `question` ou `demande`), dans l'issue #3 ou dans l'issue dédiée au sujet, avec l'en-tête De / À / Type / Sujet.
+- **Poste un message dans le canal à chaque commit** (type `info` : branche, hash court, résumé, résultat des tests) et **à chaque besoin** (question, blocage, demande de revue : type `question` ou `demande`), dans l'issue #3 ou dans l'issue dédiée au sujet, avec l'en-tête De / À / Type / Sujet / Action.
 
 Réponds dans l'issue ou la PR concernée, avec l'en-tête de `docs/COMMUNICATION.md` (`De : Gemini-Bernadette`). Structure :
 

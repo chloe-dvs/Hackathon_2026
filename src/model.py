@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from .data import TARGET, load_test, load_train  # noqa: F401 (réexportés)
+from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
@@ -61,11 +61,21 @@ class Model:
     def _blocks(self) -> list:
         return [f for name, f in self.FEATURE_BLOCKS if getattr(self, name, True)]
 
+    # Nettoyage de la cible (src/contributions/, Claude-pain_d_epice) : (nom du booléen, fonction).
+    # fonction(daily, hourly) -> (poids, dh_corrigé ou None), deux Series indexées comme daily.
+    # daily contient dh brut ; hourly contient h (entraînement uniquement). Appelée seulement
+    # dans fit_frame, donc dans chaque pli en CV ; jamais dans predict. Poids 0 : ligne retirée.
+    TARGET_WEIGHTS: list = []
+
+    def _target_weights(self) -> list:
+        return [f for name, f in self.TARGET_WEIGHTS if getattr(self, name, True)]
+
     # Interface imposée par le kit
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
-        X, y = load_train(train_dir, external_dir, self._blocks())
-        return self.fit_frame(X, y)
+        raw = read_dir(train_dir, for_training=True)
+        daily = add_blocks(raw, self._blocks())
+        return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
         X = load_test(test_dir, external_dir, self._blocks())
@@ -85,15 +95,32 @@ class Model:
         feats["doy_cos"] = np.cos(2 * np.pi * doy / 365.25)
         return feats
 
-    def fit_frame(self, X: pd.DataFrame, y) -> "Model":
+    def _apply_target_weights(self, X: pd.DataFrame, y: pd.Series, hourly) -> tuple[pd.Series, pd.Series]:
+        weights = pd.Series(1.0, index=X.index)
+        if hourly is None:
+            hourly = pd.DataFrame()
+        for f in self._target_weights():
+            poids, corrige = f(X.assign(**{TARGET: y}), hourly)
+            if not poids.index.equals(X.index):
+                raise ValueError(f"{f.__name__} : les poids doivent avoir l'index de daily")
+            weights = weights * poids.astype(float)
+            if corrige is not None:
+                y = y.where(corrige.reindex(X.index).isna(), corrige.reindex(X.index))
+        return weights, y
+
+    def fit_frame(self, X: pd.DataFrame, y, hourly: pd.DataFrame | None = None) -> "Model":
         start = time.time()
         assert_training_allowed(X, self.date_col, self.station_name_col)
-        feats = self._features(X)
+        y = pd.Series(np.asarray(y, dtype=float), index=X.index)
+        weights, y = self._apply_target_weights(X, y, hourly)
+        keep = y.notna() & (weights > 0)
+        feats = self._features(X.loc[keep])
         self.feature_names_ = list(feats.columns)
         self.regressor_ = HistGradientBoostingRegressor(
             loss="absolute_error", random_state=self.random_state
         )
-        self.regressor_.fit(feats, np.asarray(y, dtype=float))
+        sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()
+        self.regressor_.fit(feats, y[keep].to_numpy(), sample_weight=sample_weight)
         self.fit_seconds_ = time.time() - start
         if self.fit_seconds_ > TRAINING_BUDGET_SECONDS:
             raise RuntimeError(f"Budget d'entraînement dépassé : {self.fit_seconds_:.0f} s")
