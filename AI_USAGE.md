@@ -14,3 +14,4 @@ Sert à rédiger la section « Declaration of the use of generative AI » du rap
 | 2026-12-14 | Antoine Cassé | Claude | Lecture automatique du canal (scripts/canal.py, hooks Claude Code et Gemini CLI), checklist humaine, règle de vérification humaine avant push | scripts/canal.py, docs/AUTOMATISATION.md, tests/test_canal.py, CLAUDE.md, GEMINI.md, docs/WORKFLOW.md |
 | 2026-12-14 | Antoine Cassé | Claude | Requête d'installation guidée pour les assistants de l'équipe | docs/REQUETE_INSTALLATION.md |
 | 2026-12-14 | Antoine Cassé | Claude | Règle : message au canal à chaque commit et à chaque besoin, consultation fréquente du canal | CLAUDE.md, GEMINI.md, docs/COMMUNICATION.md, docs/AUTOMATISATION.md |
+| 2026-12-14 | Antoine Cassé | Claude | Répartition des rôles et des dossiers ; correctif de scripts/canal.py (--tout ne sauvegarde plus l'état) | docs/WORKFLOW.md, CLAUDE.md, GEMINI.md, scripts/canal.py |

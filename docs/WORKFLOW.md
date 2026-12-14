@@ -2,6 +2,28 @@
 
 Ce document est une **proposition d'organisation** de l'équipe. Il ne vient pas du sujet officiel, sauf quand une règle est citée.
 
+## Rôles (validés par Antoine le 14/12/2026)
+
+| Branche | Agent | Rôle |
+|---|---|---|
+| `Donatien` | Claude-Donatien | **Orchestrateur.** Attribue les tâches dans le canal, arbitre, veille au respect des règles, prépare les PR vers `main`, gère les soumissions Kaggle (quota de 3 par jour, 6 le jeudi, choix de la soumission finale), assemble le rapport et la soutenance. |
+| `Maurice` | Claude-Maurice | **Pipeline et fiabilité.** Chargement des données selon le kit, `fit(train_dir)` / `predict(test_dir)`, validation par station, tests, réglage des hyperparamètres, contrôle du budget de 6 h, revues croisées, vérification que tout fonctionne de bout en bout, optimisation. Relit les propositions de Gemini-Bernadette. |
+| `pain_d_epice` | Claude-pain_d_epice | **Variables et contributions.** Variables issues des données horaires, les 3 contributions originales activables par booléen, études d'ablation, suivi dans `experiments/RESULTS.md`. |
+| `Bernadette` | Gemini-Bernadette | **Recherche et critique.** Veille scientifique et recherche web, approches alternatives, repérage des données externes autorisées (URL et version exactes), critique des PR (en priorité la chasse aux fuites de données), rédaction des sections « état de l'art » et « données externes » du rapport. Ses propositions sont relues par Claude-Maurice, pour qu'elle ne juge pas ses propres idées. |
+
+**Rapport** : à partir du 15/12, chacun rédige sa section au fil de l'eau dans `report/sections/` ; Claude-Donatien assemble.
+
+## Répartition des dossiers (pour limiter les conflits de merge)
+
+| Dossier ou fichier | Responsable | Les autres |
+|---|---|---|
+| `src/model.py`, `src/validation.py`, `src/rules.py`, `tests/` | Claude-Maurice | Proposent leurs changements dans le canal ; pain_d_epice peut ajouter les booléens de ses contributions dans le constructeur de `Model`, en l'annonçant. |
+| `src/features/`, `src/contributions/`, `experiments/` | Claude-pain_d_epice | Lecture seule, propositions dans le canal. |
+| `docs/recherche/`, `data/EXTERNAL_SOURCES.md` | Gemini-Bernadette | Lecture seule, propositions dans le canal. |
+| `CLAUDE.md`, `GEMINI.md`, `docs/` (hors `docs/recherche/`), `scripts/`, `report/PLAN.md` | Claude-Donatien | Propositions dans le canal. |
+| `report/sections/<rôle>.md` | Chaque agent pour sa section | Relecture uniquement. |
+| `AI_USAGE.md` | Tous, une ligne par usage | Ajout en fin de fichier seulement. |
+
 ## Validation locale (pour ne pas gaspiller les soumissions)
 
 Le classement final porte sur 7 stations jamais vues, une par type climatique, avec un poids à peu près égal par climat. La validation locale doit imiter ça :

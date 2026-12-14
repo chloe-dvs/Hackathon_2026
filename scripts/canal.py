@@ -173,7 +173,8 @@ def main() -> int:
     elif "last_seen" not in state:
         state["last_seen"] = since
     state["last_check"] = iso(now)
-    save_state(args.agent, state)
+    if not args.tout:  # une relecture manuelle ne doit pas masquer les messages au hook
+        save_state(args.agent, state)
     return emit(text)
 
 
