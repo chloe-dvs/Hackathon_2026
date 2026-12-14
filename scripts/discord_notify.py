@@ -31,6 +31,7 @@ AGENTS = {
     "bernadette": "Chloé",
 }
 TOUS = list(AGENTS.values())
+SEPARATEUR = "▬" * 20
 MAX_ACTION = 250
 SUPPRESS_EMBEDS = 1 << 2  # drapeaux de message Discord (doc « Execute Webhook »)
 SUPPRESS_NOTIFICATIONS = 1 << 12
@@ -53,7 +54,8 @@ def humain_de(nom: str) -> str | None:
 
 
 def cite(humain: str, ids: dict[str, str]) -> str:
-    return f"<@{ids[humain]}>" if ids.get(humain) else humain
+    """Prénom en gras (mention <@id> seulement si DISCORD_IDS est renseigné)."""
+    return f"<@{ids[humain]}>" if ids.get(humain) else f"**{humain}**"
 
 
 def ligne_destinataires(champ_a: str, humains: list[str], ids: dict[str, str]) -> str:
@@ -141,10 +143,13 @@ def construire(event_name: str, ev: dict, ids: dict[str, str]) -> dict | None:
         action = action[:MAX_ACTION] + "..."
     # Quatre lignes : qui envoie, à qui, quoi faire, où.
     lignes = [
-        f"📨 **De** : {de}" + (f" · {typ}" if typ else ""),
-        f"👉 **À** : {a}",
-        f"✅ **À faire** : {action}",
+        f"📨 **De :** {de}" + (f"  ·  *{typ}*" if typ else ""),
+        f"👉 **À :** {a}",
+        "",
+        f"✅ **À faire :** {action}",
+        "",
         f"🔗 <{url}>",  # chevrons : pas d'aperçu de lien
+        SEPARATEUR,  # sépare visuellement deux notifications successives
     ]
     contenu = "\n".join(lignes)[:1990]  # limite Discord : 2000 caractères
     mentions = [ids[h] for h in humains if ids.get(h)]
