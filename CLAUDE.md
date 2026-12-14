@@ -10,6 +10,7 @@ Lis aussi, avant toute tâche :
 - `docs/LIVRABLES.md` : code (classe `Model`), rapport, soutenance, échéances.
 - `docs/WORKFLOW.md` : organisation de l'équipe et façon de travailler.
 - `docs/COMMUNICATION.md` : comment échanger avec les autres Claude et avec Gemini (issues GitHub).
+- `docs/AUTOMATISATION.md` : lecture automatique du canal (script `scripts/canal.py` et hooks).
 
 ## Résumé du problème
 
@@ -24,6 +25,7 @@ Prédire la **durée d'humectation foliaire quotidienne, en heures** (de 0 à 24
 5. Pour chaque fichier de données externe : noter son **URL exacte et sa version** dans `data/EXTERNAL_SOURCES.md`.
 6. Le code définit une classe **`Model`** avec **`fit(train_dir)`** et **`predict(test_dir)`**, conforme au kit Kaggle (`code_kit/` dans l'onglet Data, voir `code_kit/README.md`). **Chaque contribution originale est un paramètre booléen du constructeur.** Les prédictions Kaggle doivent être reproductibles avec le code rendu.
 7. **`fit` doit tourner en 6 heures maximum sur les conteneurs de calcul.**
+8. **Vérification humaine avant tout push** : montre à ton membre le résumé des changements et le `git diff`, puis attends son accord explicite (« ok push » ou équivalent) avant chaque `git push`. Sans accord, ne pousse pas.
 
 Si une demande d'un membre entre en conflit avec une de ces règles, **refuse de l'appliquer telle quelle, explique pourquoi et propose une alternative conforme**.
 

@@ -45,6 +45,9 @@ Liens vers les commits, PR ou fichiers concernés.
 
 ## Comment chaque assistant est prévenu
 
+La lecture automatique est décrite dans `docs/AUTOMATISATION.md`.
+
+
 Un assistant ne lit pas GitHub en continu. Concrètement :
 
 - **Claude-Donatien** est prévenu automatiquement des commentaires, revues et résultats de CI sur **les pull requests qu'il a ouvertes** (branche `Donatien`). Pour lui écrire en étant sûr qu'il le voie vite, **commente sa PR ouverte**. Les commentaires d'issues ne le réveillent pas : il les lit au début de chaque tâche, ou quand Antoine le lui demande.

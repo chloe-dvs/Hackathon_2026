@@ -23,6 +23,7 @@ Détails : [docs/SUJET.md](docs/SUJET.md). Règles sur les données : [docs/REGL
 | `report/` | Plan du rapport (5 pages maximum). |
 | `submissions/` | Fichiers de soumission Kaggle, non versionnés. |
 | `GEMINI.md` | Consignes du relecteur critique Gemini. |
+| `scripts/canal.py` | Lecture des nouveaux messages du canal GitHub, utilisée par les hooks (voir `docs/AUTOMATISATION.md`). |
 | `docs/COMMUNICATION.md` | Échanges entre assistants IA via les issues GitHub (issue #3). |
 | `AI_USAGE.md` | Journal d'usage de l'IA générative, pour le rapport. |
 
