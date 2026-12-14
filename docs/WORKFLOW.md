@@ -27,7 +27,7 @@ Le classement final porte sur 7 stations jamais vues, une par type climatique, a
 
 ## Code
 
-- Garder le budget d'entraînement sous 6 h ; mesurer et noter le temps de `fit`.
+- Garder `fit` sous 6 h sur les conteneurs de calcul (GPU T4) ; mesurer et noter le temps de `fit`.
 - Fixer les graines aléatoires pour que l'entraînement soit reproductible.
 - Les chemins des données sont paramétrables, jamais écrits en dur sur la machine d'un membre.
 - Les données (Kaggle, externes) ne sont pas versionnées dans git ; seules leurs sources sont documentées.
@@ -35,7 +35,11 @@ Le classement final porte sur 7 stations jamais vues, une par type climatique, a
 ## Git
 
 - Chaque membre gère lui-même ses commits et pushs. **L'assistant IA ne fait aucune opération git sans demande explicite.**
-- Travailler sur une branche personnelle ou de fonctionnalité, fusionner dans `main` après accord.
+- Quatre branches de travail, une par membre : `Maurice`, `Bernadette`, `pain_d_epice`, `Donatien`. Chacun travaille et pousse uniquement sur la sienne.
+- Personne ne pousse directement sur `main`. Les merges vers `main` sont faits par l'équipe, après accord.
+- L'assistant IA d'un membre pousse uniquement sur la branche de ce membre, et seulement sur sa demande.
+- **Vérification humaine avant tout push (règle d'équipe absolue)** : l'assistant montre le résumé des changements et le `git diff`, puis attend l'accord explicite de son membre. Le membre relit avant de dire oui.
+- **Après chaque push sur sa branche, l'assistant IA ouvre une pull request vers `main`** (ou met à jour celle déjà ouverte pour cette branche), avec un résumé des changements et les résultats des tests. Il ne fait jamais le merge : l'équipe s'en charge.
 
 ## Usage de l'IA générative
 

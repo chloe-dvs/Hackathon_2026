@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Données (jamais versionnées, seules leurs sources sont documentées)
+data/raw/*
+data/external/*
+data/processed/*
+!data/**/.gitkeep
+*.csv
+*.parquet
+*.feather
+*.zip
+
+# Modèles et sorties lourdes
+*.pkl
+*.joblib
+*.pt
+*.cbm
+models/
+submissions/*
+!submissions/.gitkeep
+
+# Secrets
+kaggle.json
+.env
+
+# Éditeurs et outils (aucun fichier d'outil dans le dépôt)
+.vscode/
+.idea/
+.claude/
+.gemini/
+.cursor/
+*.code-workspace
+.DS_Store
+Thumbs.db
