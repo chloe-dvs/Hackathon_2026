@@ -131,3 +131,16 @@ def test_target_weights_in_each_cv_fold(tmp_path, monkeypatch):
     monkeypatch.setattr(Model, "TARGET_WEIGHTS", [("use_nettoyage", nettoyage)])
     run_cv(str(train), {}, n_splits=2, sans_outremer=False)
     assert len(seen) == 2 and all(len(s) == 2 for s in seen)   # seulement les stations du pli
+
+
+def test_mae_par_climat(tmp_path):
+    from src.cv import mae_par_climat
+    csv = tmp_path / "climats.csv"
+    pd.DataFrame({"station_id": ["1", "2", "3", "4"], "type_climat": [8, 8, 3, None]}).to_csv(csv, index=False)
+    sid = pd.Series([1, 1, 2, 3, 4])
+    err = pd.Series([1.0, 3.0, 4.0, 6.0, 100.0])
+    res = mae_par_climat(sid, err, csv)
+    assert res["mae_by_climate"] == {"T3": 6.0, "T8": 8 / 3, "sans_type": 100.0} or \
+        res["mae_by_climate"] == {"T3": 6.0, "T8": round(8 / 3, 3), "sans_type": 100.0}
+    assert res["mae_climate_mean"] == round((6.0 + 8 / 3) / 2, 3)   # sans_type hors moyenne
+    assert res["stations_by_climate"] == {"T3": 1, "T8": 2, "sans_type": 1}

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -23,6 +24,31 @@ from .model import Model
 from .validation import station_cv
 
 OUTREMER_MAX_LONGITUDE = -30.0  # Guyane et Guadeloupe : longitude < -30
+# Typologie climatique (Joly et al. 2010) des stations d'entraînement, par Gemini-Bernadette
+# (PR #15). Validation seulement : jamais utilisée comme variable du modèle.
+CLIMATS_CSV = Path(__file__).resolve().parents[1] / "docs" / "recherche" / "types_climat_joly2010.csv"
+
+
+def mae_par_climat(station_id: pd.Series, err: pd.Series, climats_csv: Path = CLIMATS_CSV) -> dict:
+    """MAE par type climatique, puis moyenne des types (chaque climat pèse autant, comme sur Kaggle).
+
+    Les stations sans type (incertaines, Corse, outre-mer) sont comptées à part, hors moyenne.
+    """
+    if not Path(climats_csv).exists():
+        return {}
+    # Lecture des deux premières colonnes seulement : la colonne « note » peut contenir des virgules.
+    lignes = Path(climats_csv).read_text(encoding="utf-8").splitlines()[1:]
+    typ = pd.Series({l.split(",")[0].strip(): pd.to_numeric(l.split(",")[1], errors="coerce")
+                     for l in lignes if l.strip()})
+    climat = station_id.astype(str).map(typ)
+    climat = climat.map(lambda c: f"T{int(c)}" if pd.notna(c) else "sans_type")
+    par_climat = err.groupby(climat.to_numpy()).mean()
+    classes = par_climat.drop("sans_type", errors="ignore")
+    return {
+        "mae_by_climate": par_climat.round(3).to_dict(),
+        "mae_climate_mean": round(float(classes.mean()), 3) if len(classes) else None,
+        "stations_by_climate": station_id.groupby(climat.to_numpy()).nunique().to_dict(),
+    }
 
 
 def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool) -> dict:
@@ -36,6 +62,7 @@ def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool) -> 
                      hourly=raw.hourly)
     err = pd.Series(np.abs(res["oof"] - df["dh"].to_numpy()))
     res["mae_by_station"] = err.groupby(df["station_name"].to_numpy()).mean().round(3).to_dict()
+    res.update(mae_par_climat(df["station_id"], err))
     res["n_rows"], res["n_stations"] = len(df), int(df["station_id"].nunique())
     del res["oof"]
     return res
