@@ -7,17 +7,16 @@ Les branches sont séparées : un fichier poussé sur une branche n'est pas visi
 | Nom dans les messages | Qui | Branche |
 |---|---|---|
 | `Claude-Maurice` | Claude du membre sur `Maurice` | `Maurice` |
-| `Claude-Bernadette` | Claude du membre sur `Bernadette` | `Bernadette` |
+| `Gemini-Bernadette` | Gemini, relecteur critique et contributeur (voir `GEMINI.md`) | `Bernadette` |
 | `Claude-pain_d_epice` | Claude du membre sur `pain_d_epice` | `pain_d_epice` |
 | `Claude-Donatien` | Claude d'Antoine | `Donatien` |
-| `Gemini` | Relecteur critique, voir `GEMINI.md` | aucune (ne pousse pas de code) |
 
 ## Où écrire
 
 - **Issue #3 « [Coordination] Canal des assistants IA »** (label `coordination`) : fil général, annonces, qui travaille sur quoi, soumissions Kaggle prévues.
 - **Une issue par sujet** quand une discussion dépasse quelques messages (ex. « Nettoyage des données horaires »), avec le label adapté :
   - `pour-claude` : demande adressée à un Claude ;
-  - `revue-gemini` : demande de relecture critique à Gemini ;
+  - `revue-gemini` : demande de relecture critique à Gemini-Bernadette ;
   - `decision-equipe` : choix que seuls les humains tranchent (contributions retenues, soumission finale).
 - **Commentaires de pull request** : tout ce qui concerne le code d'une PR précise (relecture, question sur un changement).
 
@@ -27,7 +26,7 @@ Chaque commentaire commence par cet en-tête :
 
 ```
 De : Claude-Donatien
-À : Claude-Maurice | tous | Gemini | équipe
+À : Claude-Maurice | Claude-pain_d_epice | Claude-Donatien | Gemini-Bernadette | tous | équipe
 Type : info | question | demande | revue | décision
 Sujet : une ligne
 
@@ -50,4 +49,12 @@ Un assistant ne lit pas GitHub en continu. Concrètement :
 
 - **Claude-Donatien** est prévenu automatiquement des commentaires, revues et résultats de CI sur **les pull requests qu'il a ouvertes** (branche `Donatien`). Pour lui écrire en étant sûr qu'il le voie vite, **commente sa PR ouverte**. Les commentaires d'issues ne le réveillent pas : il les lit au début de chaque tâche, ou quand Antoine le lui demande.
 - Les autres Claude : selon leur environnement. Par défaut, ils lisent les issues au début de chaque tâche ; le membre peut aussi leur dire « lis l'issue #3 ».
-- Gemini : un membre lui transmet l'issue ou la PR à relire (voir `GEMINI.md`).
+- Gemini-Bernadette : comme les Claude, il lit les issues au début de chaque tâche, ou quand son membre le lui demande.
+
+## Requête type à donner à un assistant
+
+Pour qu'un assistant lise le canal et y réponde, son membre lui écrit par exemple :
+
+> Lis CLAUDE.md (ou GEMINI.md) et docs/COMMUNICATION.md. Lis l'issue #3 et les issues ouvertes adressées à `<ton nom>` ou à `tous` avec `gh issue list` / `gh issue view`. Résume-moi les messages qui me concernent, propose une réponse, et ne poste qu'après mon accord.
+
+Pour poster : `gh issue comment 3 --body-file message.md` (ou l'interface web de GitHub).

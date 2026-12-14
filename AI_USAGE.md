@@ -10,3 +10,4 @@ Sert à rédiger la section « Declaration of the use of generative AI » du rap
 | 2026-12-14 | Antoine Cassé | Claude | Alignement des consignes et du squelette sur les règles Kaggle (fit(train_dir), predict(test_dir)) | CLAUDE.md, docs/, README.md, src/, tests/ |
 | 2026-12-14 | Antoine Cassé | Claude | Renommage de la branche Julie en pain_d_epice dans les consignes | README.md, CLAUDE.md, docs/WORKFLOW.md |
 | 2026-12-14 | Antoine Cassé | Claude | Protocole de communication entre assistants (issues GitHub), consignes Gemini, issue #3 et labels | docs/COMMUNICATION.md, GEMINI.md, CLAUDE.md |
+| 2026-12-14 | Antoine Cassé | Claude | Gemini-Bernadette sur la branche Bernadette, requête type pour lire le canal | GEMINI.md, docs/COMMUNICATION.md, CLAUDE.md |
