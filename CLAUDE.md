@@ -22,8 +22,8 @@ Prédire la **durée d'humectation foliaire quotidienne, en heures** (de 0 à 24
 2. **Aucune donnée des années de test (2024 et 2026)** ne sert à entraîner ou à régler un modèle, quelle qu'en soit la source. Pendant ces années, les entrées (distribuées ou externes) servent uniquement à calculer les prédictions.
 3. **Aucune source externe contenant des mesures d'humectation foliaire**, quel que soit le réseau.
 4. Utiliser **uniquement la version des données distribuée sur Kaggle**, jamais le jeu public INRAE.
-5. Pour chaque fichier de données externe : noter son **URL exacte et sa version** dans `data/EXTERNAL_SOURCES.md`.
-6. Le code définit une classe **`Model`** avec **`fit(train_dir)`** et **`predict(test_dir)`**, conforme au kit Kaggle (`code_kit/` dans l'onglet Data, voir `code_kit/README.md`). **Chaque contribution originale est un paramètre booléen du constructeur.** Les prédictions Kaggle doivent être reproductibles avec le code rendu.
+5. Données externes : déclarées dans **`external_data.md`** (nom de la source, URL exacte de chaque fichier, version ou date de téléchargement, chemin relatif dans `external_dir`). Les fichiers sont lus bruts depuis `external_dir` et **chaque source a son booléen dans le constructeur**. Le code doit marcher si une source ne couvre pas certains jours.
+6. Le code définit une classe **`Model(**params)`** avec **`fit(train_dir, external_dir=None)`** (tout le prétraitement et l'entraînement, retourne `self`) et **`predict(test_dir, external_dir=None)`** (retourne un DataFrame `station_id`, `date`, `dh`, une ligne par station et par jour de `test_dir/daily`, `dh` en heures de 0 à 24). **Chaque contribution originale est un booléen du constructeur, `True` par défaut.** Tout ce qui est appris (normalisation, imputation...) l'est dans `fit`, qui ne voit jamais les données de test. `requirements.txt` donne la **version exacte** de chaque paquet. Détail : `docs/LIVRABLES.md`.
 7. **`fit` doit tourner en 6 heures maximum sur les conteneurs de calcul.**
 8. **Vérification humaine avant tout push** : montre à ton membre le résumé des changements et le `git diff`, puis attends son accord explicite (« ok push » ou équivalent) avant chaque `git push`. Sans accord, ne pousse pas.
 
@@ -32,7 +32,7 @@ Si une demande d'un membre entre en conflit avec une de ces règles, **refuse de
 ## Comment travailler
 
 - Réponds en français, de façon concise.
-- N'invente jamais d'API, de fonction ou de référence. Pour le format des fichiers dans `train_dir` et `test_dir` et le format de sortie de `predict`, lis `code_kit/README.md` avant d'écrire du code, ou demande-le.
+- N'invente jamais d'API, de fonction ou de référence. Le format des dossiers et de la sortie est dans `docs/LIVRABLES.md` (repris du README du kit) ; pour les noms de colonnes INRAE, lis les en-têtes réels de `daily/` et `hourly/` avant d'écrire du code.
 - Distingue ce qui est vérifié (exécuté, mesuré) de ce qui est une hypothèse.
 - Exécute le code et les calculs plutôt que de les estimer. Donne les scores avec la méthode de validation utilisée.
 - Toute évaluation locale suit la validation décrite dans `docs/WORKFLOW.md` (stations entières exclues, années de test jamais utilisées).

@@ -13,12 +13,12 @@ Détails : [docs/SUJET.md](docs/SUJET.md). Règles sur les données : [docs/REGL
 
 | Chemin | Contenu |
 |---|---|
-| `src/model.py` | Classe `Model` (`fit(train_dir)`, `predict(test_dir)`) à rendre. Une contribution originale = un booléen du constructeur. |
+| `src/model.py` | Classe `Model` (`fit(train_dir, external_dir=None)`, `predict(test_dir, external_dir=None)`) à rendre. Une contribution originale ou une source externe = un booléen du constructeur, `True` par défaut. |
 | `src/rules.py` | Garde-fous : stations de test et années de test interdites à l'entraînement. |
 | `src/validation.py` | Validation croisée par stations entières, MAE globale et par climat. |
 | `tests/` | Tests sur données synthétiques. |
 | `notebooks/` | Explorations (ne pas y mettre de sorties lourdes). |
-| `data/` | Données locales, **non versionnées**. Sources externes dans `data/EXTERNAL_SOURCES.md`. |
+| `data/` | Données locales, **non versionnées**. Sources externes déclarées dans `external_data.md`. |
 | `experiments/RESULTS.md` | Journal des expériences et scores. |
 | `report/` | Plan du rapport (5 pages maximum). |
 | `submissions/` | Fichiers de soumission Kaggle, non versionnés. |

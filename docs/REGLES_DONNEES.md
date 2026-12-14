@@ -24,15 +24,17 @@ Pendant 2024 et 2026, les entrées (distribuées ou externes) servent **uniqueme
 
 ## Traçabilité obligatoire des données externes
 
-Pour **chaque fichier externe**, noter dans `data/EXTERNAL_SOURCES.md` :
+Déclaration dans **`external_data.md`** (exigé par le kit), pour chaque source : nom, **URL exacte de chaque fichier**, **version exacte** (ou date de téléchargement si la source n'en a pas), **chemin relatif** du fichier dans `external_dir`. Les fichiers de données ne sont pas rendus : les organisateurs les téléchargent et les placent dans `external_dir`.
 
-| Fichier | URL exacte | Version | Date de téléchargement | Usage |
-|---|---|---|---|---|
+Exigences du kit sur le code :
+- lire les fichiers externes **bruts, tels que téléchargés**, depuis `external_dir`, et faire tout le traitement dans `fit` et `predict` (compté dans les 6 h) ;
+- **un booléen du constructeur par source externe**, comme une contribution originale ;
+- fonctionner même si une source ne couvre pas certains jours des années de test.
 
 ## Garde-fous à mettre dans le code (recommandation de l'équipe)
 
 - Une fonction de filtrage unique qui retire stations de test et années de test avant tout `fit`, et une assertion qui échoue si une telle ligne passe.
-- Les statistiques de prétraitement (moyennes, écarts types, seuils d'aberrants) sont calculées dans `fit`, sur les seules données d'entraînement autorisées.
+- Les statistiques de prétraitement (moyennes, écarts types, seuils d'aberrants) sont calculées dans `fit`, sur les seules données d'entraînement autorisées. Le kit l'exige : tout ce qui est appris (normalisation, imputation...) l'est dans `fit`, qui ne voit jamais les données de test.
 - Point d'attention : les variables « décalées » (lags, moyennes glissantes) au 1er janvier 2024 ou 2026 ne doivent pas faire entrer de cible des années de test dans l'entraînement.
 
 ---

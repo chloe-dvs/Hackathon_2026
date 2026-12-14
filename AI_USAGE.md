@@ -16,3 +16,4 @@ Sert à rédiger la section « Declaration of the use of generative AI » du rap
 | 2026-12-14 | Antoine Cassé | Claude | Règle : message au canal à chaque commit et à chaque besoin, consultation fréquente du canal | CLAUDE.md, GEMINI.md, docs/COMMUNICATION.md, docs/AUTOMATISATION.md |
 | 2026-12-14 | Antoine Cassé | Claude | Répartition des rôles et des dossiers ; correctif de scripts/canal.py (--tout ne sauvegarde plus l'état) | docs/WORKFLOW.md, CLAUDE.md, GEMINI.md, scripts/canal.py |
 | 2026-12-14 | Antoine Cassé | Claude | Ajout du slug Kaggle et de la commande de téléchargement kagglehub dans le README | README.md |
+| 2026-12-14 | Antoine Cassé | Claude | Alignement des consignes et de la signature de Model sur le README du kit ; external_data.md | CLAUDE.md, GEMINI.md, docs/, src/model.py, tests/, external_data.md |

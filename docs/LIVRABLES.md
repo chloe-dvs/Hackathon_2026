@@ -15,9 +15,34 @@ Source : sujet officiel, sections 5, 8, 9 et 12. Toutes les heures sont en heure
 ## 2. Code
 
 - Doit permettre de **reproduire l'entraînement** à partir des jeux de données utilisés.
-- Définit une classe **`Model`** avec deux méthodes **`fit(train_dir)`** et **`predict(test_dir)`**, en suivant le kit de code fourni sur Kaggle (`code_kit/` dans l'onglet Data). **`code_kit/README.md` donne l'interface et les dépendances requises : s'y conformer exactement.**
+- Source : README du kit (`code_kit/` dans l'onglet Data de la compétition `hackathon-2-ia-2026`), transmis par Antoine le 14/12.
+
+**Dossier rendu**, contenant :
+- `model.py`, qui définit la classe `Model` (partir de `team_template/model.py` du kit) :
+  - `Model(**params)` : **chaque contribution originale est un booléen du constructeur, `True` par défaut**, pour pouvoir la désactiver dans l'ablation ;
+  - `fit(train_dir, external_dir=None)` : **tout le prétraitement et l'entraînement** ; retourne `self` ;
+  - `predict(test_dir, external_dir=None)` : retourne un **DataFrame avec les colonnes `station_id`, `date`, `dh`**, **une ligne par station et par jour de `test_dir/daily`**, `dh` en heures (0 à 24) ;
+- `requirements.txt` avec la **version exacte** de chaque paquet ;
+- tout autre module nécessaire au code ;
+- `external_data.md` si des données externes sont utilisées (voir `docs/REGLES_DONNEES.md`) ; **les fichiers de données ne sont pas rendus**.
+
+`fit` ne voit jamais les données de test : tout ce qui est appris (normalisation, imputation...) l'est dans `fit`.
+
+**Format des données** : `train_dir` et `test_dir` contiennent `stations.csv` (id, name, altitude, longitude, latitude), `daily/<station_id>.csv` et `hourly/<station_id>.csv`, avec les colonnes du dépôt INRAE. Dans `test_dir`, l'humectation (`dh`, `h`) est vide. Le dossier `sample/` du kit est un petit jeu au même format, construit uniquement à partir de stations d'entraînement : 4 stations pour l'entraînement (2022) et 2 autres jouant le rôle de stations de test (2023).
+
+**Vérification avant de rendre**, dans un environnement neuf (`my_team` = notre dossier rendu) :
+
+```bash
+python -m venv env && env/bin/pip install -r my_team/requirements.txt
+# ou avec conda : conda create -p ./env python=3.12 && env/bin/python -m pip install -r my_team/requirements.txt
+env/bin/python run.py --team my_team --train sample/train --test sample/test
+# avec données externes, rangées comme déclaré dans external_data.md :
+env/bin/python run.py --team my_team --train sample/train --test sample/test --external my_external_dir
+# ablation d'une contribution :
+env/bin/python run.py --team my_team --train sample/train --test sample/test --params '{"my_contribution": false}'
+```
 - **Les prédictions Kaggle doivent être reproductibles avec le code rendu.**
-- **Chaque contribution originale est un paramètre booléen du constructeur.** Après le hackathon, les organisateurs relancent le code avec le script du kit, **sur les données complètes** : une fois tel quel, puis une fois avec chaque contribution désactivée.
+- **Chaque contribution originale et chaque source externe est un paramètre booléen du constructeur.** Après le hackathon, les organisateurs relancent le code avec le script du kit, **sur les données complètes** : une fois tel quel, puis une fois avec chaque contribution désactivée.
 - **`fit` doit tourner en 6 heures maximum sur les conteneurs de calcul de l'école.**
 - À rendre avant le **jeudi 17/12 à 23:59**.
 
