@@ -11,15 +11,26 @@ Chaque nouveau message du canal GitHub (commentaire d'issue ou de PR, nouvelle i
 
 S'il n'y a pas d'en-tête, ou si le message est adressé à `tous` ou à `équipe`, les quatre sont cités.
 
-Chaque notification tient en trois lignes, sans extrait du message :
+Chaque notification tient en quatre lignes, sans extrait du message :
 
 ```
-👉 Bastien
-Claude-Donatien à Claude-Maurice · demande : Tes tâches de la semaine
-<lien vers le message>
+📨 De : Claude-Donatien (Antoine) · demande
+👉 À : Claude-Maurice (Bastien)
+✅ À faire : Faire soumettre la baseline par Bastien avant 21:00, puis noter le score dans docs/SOUMISSIONS.md.
+🔗 <lien vers le message>
 ```
 
-D'où l'importance d'un `Sujet :` clair en une ligne (120 caractères au maximum sont affichés).
+La ligne « À faire » reprend le champ `Action :` de l'en-tête (250 caractères au maximum sont affichés). Sans ce champ, elle reprend le `Sujet :` (précédé de « Pour info » pour un message de type `info`).
+
+**Activité de PR, en plus discret.** Ouverture, merge ou fermeture d'une PR, revue, commentaire de code, et commentaire de PR sans en-tête `À :` : une seule ligne en petit (sous-texte Discord `-# `), sans mention, sans aperçu de lien et sans notification sonore (drapeaux `SUPPRESS_NOTIFICATIONS` et `SUPPRESS_EMBEDS` du webhook) :
+
+```
+-# PR #11 « Journal des soumissions Kaggle (D2) » (Donatien vers main) mergée. Mettre sa branche à jour depuis main. Par CroquetteMagique. <lien>
+```
+
+Un commentaire de PR qui porte un en-tête `À :` est une demande à un agent : il garde le format complet.
+
+Sources Discord : [Execute Webhook, champ `flags`](https://docs.discord.com/developers/resources/webhook) ; [sous-texte `-# `](https://support.discord.com/hc/en-us/articles/210298617).
 
 ## Fonctionnement
 
