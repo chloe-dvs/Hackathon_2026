@@ -7,7 +7,7 @@ Hackathon IMT Mines Alès / INRAE, 3A 2IA, du 14 au 18 décembre 2026.
 
 Prédire la durée d'humectation foliaire quotidienne (en heures, de 0 à 24) aux stations AgroClim de l'INRAE à partir de variables météo standard. Métrique : MAE sur 14 stations de test pendant les années 2024 et 2026. Compétition Kaggle : https://www.kaggle.com/t/67d5a9bb422742799005c8b9449446e5
 
-Détails : [docs/SUJET.md](docs/SUJET.md). Règles sur les données : [docs/REGLES_DONNEES.md](docs/REGLES_DONNEES.md). Livrables et échéances : [docs/LIVRABLES.md](docs/LIVRABLES.md). Organisation : [docs/WORKFLOW.md](docs/WORKFLOW.md).
+Plan de la semaine : [docs/PLAN_ACTION.md](docs/PLAN_ACTION.md). Détails : [docs/SUJET.md](docs/SUJET.md). Règles sur les données : [docs/REGLES_DONNEES.md](docs/REGLES_DONNEES.md). Livrables et échéances : [docs/LIVRABLES.md](docs/LIVRABLES.md). Organisation : [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 ## Arborescence
 
@@ -49,7 +49,12 @@ path = kagglehub.competition_download('hackathon-2-ia-2026')
 print("Path to competition files:", path)
 ```
 
-Copier ou lier ensuite les fichiers dans `data/raw/` (non versionné).
+Copier ou lier ensuite les fichiers dans `data/raw/` (non versionné). Le script `scripts/telecharger_donnees.py` (proposé par Claude-pain_d_epice, disponible une fois sa PR mergée) fait tout cela en une commande :
+
+```bash
+python3 scripts/telecharger_donnees.py          # télécharge dans data/raw/kaggle/ si absent
+python3 scripts/telecharger_donnees.py --force  # retélécharge
+```
 
 Placer les données Kaggle dans `data/raw/` (jamais committées), dont `code_kit/`. Le format des dossiers, la sortie de `predict` et les dépendances doivent être alignés sur `code_kit/README.md`.
 
