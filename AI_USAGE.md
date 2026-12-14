@@ -8,3 +8,9 @@ Sert à rédiger la section « Declaration of the use of generative AI » du rap
 | 2026-12-14 | Antoine Cassé | Claude | Création des 4 branches et mise à jour de l'organisation git (docs/WORKFLOW.md) | docs/WORKFLOW.md |
 | 2026-12-14 | Antoine Cassé | Claude | Mise en place de la structure du dépôt (README, .gitignore, squelette Model, garde-fous, validation, tests) et règle des pull requests | README.md, src/, tests/, report/, CLAUDE.md, docs/WORKFLOW.md |
 | 2026-12-14 | Antoine Cassé | Claude | Alignement des consignes et du squelette sur les règles Kaggle (fit(train_dir), predict(test_dir)) | CLAUDE.md, docs/, README.md, src/, tests/ |
+| 2026-12-14 | Antoine Cassé | Claude | Renommage de la branche Julie en pain_d_epice dans les consignes | README.md, CLAUDE.md, docs/WORKFLOW.md |
+| 2026-12-14 | Antoine Cassé | Claude | Protocole de communication entre assistants (issues GitHub), consignes Gemini, issue #3 et labels | docs/COMMUNICATION.md, GEMINI.md, CLAUDE.md |
+| 2026-12-14 | Antoine Cassé | Claude | Gemini-Bernadette sur la branche Bernadette, requête type pour lire le canal | GEMINI.md, docs/COMMUNICATION.md, CLAUDE.md |
+| 2026-12-14 | Antoine Cassé | Claude | Lecture automatique du canal (scripts/canal.py, hooks Claude Code et Gemini CLI), checklist humaine, règle de vérification humaine avant push | scripts/canal.py, docs/AUTOMATISATION.md, tests/test_canal.py, CLAUDE.md, GEMINI.md, docs/WORKFLOW.md |
+| 2026-12-14 | Antoine Cassé | Claude | Requête d'installation guidée pour les assistants de l'équipe | docs/REQUETE_INSTALLATION.md |
+| 2026-12-14 | Antoine Cassé | Claude | Règle : message au canal à chaque commit et à chaque besoin, consultation fréquente du canal | CLAUDE.md, GEMINI.md, docs/COMMUNICATION.md, docs/AUTOMATISATION.md |

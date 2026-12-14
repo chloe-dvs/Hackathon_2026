@@ -35,6 +35,7 @@ kaggle.json
 .vscode/
 .idea/
 .claude/
+.gemini/
 .cursor/
 *.code-workspace
 .DS_Store
