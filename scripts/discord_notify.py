@@ -32,6 +32,9 @@ AGENTS = {
 }
 TOUS = list(AGENTS.values())
 SEPARATEUR = "▬" * 20
+# Discord supprime les blancs en début de message : une première ligne avec une espace de
+# largeur nulle crée le saut de ligne qui espace deux notifications.
+DEBUT = "\u200b\n"
 MAX_ACTION = 250
 SUPPRESS_EMBEDS = 1 << 2  # drapeaux de message Discord (doc « Execute Webhook »)
 SUPPRESS_NOTIFICATIONS = 1 << 12
@@ -125,7 +128,7 @@ def construire(event_name: str, ev: dict, ids: dict[str, str]) -> dict | None:
     if discret and not a_champ:
         # Activité de PR : une ligne en sous-texte (« -# »), sans mention, sans aperçu de
         # lien et sans notification Discord (drapeaux SUPPRESS_EMBEDS et SUPPRESS_NOTIFICATIONS).
-        ligne = f"-# {discret} Par {avec_humain(champ(corps, 'De') or auteur)}. <{url}>"
+        ligne = DEBUT + f"-# {discret} Par {avec_humain(champ(corps, 'De') or auteur)}. <{url}>"
         return {"content": ligne[:1990], "allowed_mentions": {"parse": []},
                 "flags": SUPPRESS_EMBEDS | SUPPRESS_NOTIFICATIONS}
     humains = destinataires(corps)
@@ -151,7 +154,7 @@ def construire(event_name: str, ev: dict, ids: dict[str, str]) -> dict | None:
         f"🔗 <{url}>",  # chevrons : pas d'aperçu de lien
         SEPARATEUR,  # sépare visuellement deux notifications successives
     ]
-    contenu = "\n".join(lignes)[:1990]  # limite Discord : 2000 caractères
+    contenu = (DEBUT + "\n".join(lignes))[:1990]  # limite Discord : 2000 caractères
     mentions = [ids[h] for h in humains if ids.get(h)]
     return {"content": contenu, "allowed_mentions": {"users": mentions}}
 

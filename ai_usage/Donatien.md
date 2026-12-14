@@ -27,3 +27,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-14 | Antoine Cassé | Claude | Revue de l'arborescence : README par dossier, fiches des agents, index de la doc, cohérence des consignes | docs/README.md, docs/agents/, */README.md, README.md, CLAUDE.md, GEMINI.md, docs/WORKFLOW.md, .gitignore |
 | 2026-12-14 | Antoine Cassé | Claude | Révision des attributions (M4 avancé, M9, P5, B5) | docs/PLAN_ACTION.md |
 | 2026-12-14 | Antoine Cassé | Claude | Notifications Discord aérées (lignes vides, séparateur) | scripts/discord_notify.py, tests/test_discord.py, docs/DISCORD.md |
+| 2026-12-14 | Antoine Cassé | Claude | Saut de ligne en tête des notifications Discord | scripts/discord_notify.py, tests/test_discord.py |
