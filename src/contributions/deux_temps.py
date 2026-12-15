@@ -42,11 +42,18 @@ class DeuxTemps:
         y = np.asarray(y, dtype=float)
         w = None if sample_weight is None else np.asarray(sample_weight, dtype=float)
         positif = y > 0
-        self.classifieur_ = HistGradientBoostingClassifier(random_state=self.random_state, **self.hyper)
-        self.classifieur_.fit(X, positif.astype(int), sample_weight=w)
+        # Garde-fou (relecture de Gemini-Bernadette, PR #46) : une seule classe dans l'échantillon
+        # (tout sec ou tout humide) ; le classifieur est alors remplacé par une probabilité constante.
+        self.p_constante_ = None if 0 < positif.sum() < len(y) else float(positif.all())
+        self.classifieur_ = None
+        if self.p_constante_ is None:
+            self.classifieur_ = HistGradientBoostingClassifier(random_state=self.random_state, **self.hyper)
+            self.classifieur_.fit(X, positif.astype(int), sample_weight=w)
+        self.regresseurs_ = []
+        if not positif.any():
+            return self
         Xp = X[positif] if hasattr(X, "iloc") else np.asarray(X)[positif]
         wp = None if w is None else w[positif]
-        self.regresseurs_ = []
         for q in self.quantiles:
             loss = "absolute_error" if q == 0.5 else "quantile"
             extra = {} if q == 0.5 else {"quantile": q}
@@ -62,19 +69,26 @@ class DeuxTemps:
     @property
     def n_iter_(self) -> int:
         """Itérations du régresseur médian (le dernier entraîné), comme HistGradientBoostingRegressor."""
-        return self.regresseurs_[-1].n_iter_
+        return self.regresseurs_[-1].n_iter_ if self.regresseurs_ else 0
 
     def proba_positive(self, X) -> np.ndarray:
+        if self.classifieur_ is None:
+            return np.full(len(X), self.p_constante_)
         return self.classifieur_.predict_proba(X)[:, 1]
 
     def predict(self, X) -> np.ndarray:
         p = self.proba_positive(X)
+        if not self.regresseurs_:
+            return np.zeros(len(X))
         Q = np.sort(np.column_stack([r.predict(X) for r in self.regresseurs_]), axis=1)
         if self.mode == "porte":
             return np.where(p > 0.5, np.clip(Q[:, 0], 0.0, None), 0.0)
         niveau = 1.0 - 0.5 / np.clip(p, 0.5, 1.0)   # dans [0 ; 0,5]
-        qs = np.asarray(self.quantiles)
-        # Interpolation par ligne ; en dessous du plus petit niveau, on garde la plus petite prédiction.
+        # Ancrage (0 ; 0) à gauche (relecture de Gemini-Bernadette, PR #46) : quand p tend vers 0,5 par
+        # au-dessus, le niveau tend vers 0 et la médiane du mélange vers le bas de la loi de dh > 0, soit
+        # environ 0 h ; sans ancrage, la prédiction sautait de 0 à Q[:, 0] pour p dans ]0,5 ; 0,526[.
+        qs = np.concatenate([[0.0], self.quantiles])
+        Q = np.column_stack([np.zeros(len(p)), np.clip(Q, 0.0, None)])
         idx = np.clip(np.searchsorted(qs, niveau, side="right") - 1, 0, len(qs) - 2)
         lo, hi = qs[idx], qs[idx + 1]
         t = np.clip((niveau - lo) / (hi - lo), 0.0, 1.0)
