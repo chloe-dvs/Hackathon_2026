@@ -89,3 +89,34 @@ Contraintes du sujet et du kit (`code_kit/README.md`, `docs/REGLES_DONNEES.md`) 
 2. **Ablation propre** :
    - Chaque source retenue aura son propre booléen dans `Model.__init__` (`use_open_meteo: bool = True`, `use_nasa_power: bool = True`), désactivable via `run.py --params '{"use_open_meteo": false}'`.
    - Test obligatoire avant J6 : mesurer en CV GroupKFold par station (globale + par climat) le gain réel de la source sur le modèle incluant déjà les 5 blocs horaires INRAE (car `i5` horaire capture déjà une partie du refroidissement radiatif nocturne — il faut vérifier si `cloud_cover_low`, `boundary_layer_height`, `soil_moisture_0_to_7cm` et `ALLSKY_SFC_LW_DWN` apportent un gain additionnel net !).
+
+---
+
+## 5. Évaluation expérimentale J6 : Open-Meteo ERA5 (15/12/2026 — REJETÉ)
+
+### 5.1 Protocole et vérifications techniques (vérifié)
+
+- **Périmètre sans fuite (règles 1, 2 et 3)** : téléchargement des **39/39 stations d'entraînement** uniquement, sur `2015-01-01` à `2025-12-31` (0 station de test, 0 donnée 2026, aucune mesure d'humectation), via `archive-api.open-meteo.com/v1/archive` avec **`models=era5_seamless`** et **`timezone=GMT`**.
+- **Contrainte opérationnelle observée (API gratuite)** : une requête à 10 variables sur 11 ans atteint le quota horaire Open-Meteo après 7 stations (HTTP 429). Le passage aux **4 variables physiques clés** (`cloud_cover_low`, `boundary_layer_height`, `soil_moisture_0_to_7cm`, `surface_pressure`) a permis de télécharger l'ensemble des 39 stations (162,4 Mo locaux, hors dépôt).
+- **Lecteur (`src/external/open_meteo.py`)** :
+  - Limité strictement aux 4 variables uniformes (10 variables journalières `om_*` : `om_cclow_nuit`, `om_cclow_min`, `om_h_ciel_clair_nuit`, `om_cclow_jour`, `om_blh_min`, `om_blh_nuit`, `om_blh_lt100_h`, `om_sm_moy`, `om_sp_moy`, `om_sp_delta`), filtrées aux seules paires `(station_id, date)` de `daily`.
+  - **Alignement horaire vérifié** sur le rayonnement solaire `rg` INRAE (`train/hourly/`) : corrélation maximale à `shift = 0` — `r = 0,975` en métropole (UTC fixe), `r = 0,965` en Guadeloupe (UTC−4), `r = 0,898` en Guyane (UTC−3).
+  - **Coût et robustesse** : lecture + agrégation des 39 stations en **6,21 s** (139 813 jours, **0,0 % NaN**) ; tolérance vérifiée pour `external_dir=None` et dossier absent (renvoie des `NaN` sans erreur).
+
+### 5.2 Mesures CV par station (`src.cv` sur M4, critère J6)
+
+Environnement : Python 3.14.7, numpy 2.5.3, pandas 3.0.6, scikit-learn 1.9.1 (référence M4 identique à `experiments/RESULTS.md` : `mae = 3,2741 h`, `mae_climate_mean = 3,307 h` sur 39 stations).
+
+| Périmètre (`M4 + ERA5` vs `M4`) | `MAE` globale (réf → +ERA5) | `Δ MAE` globale | `MAE` climats fixe (réf → +ERA5) | `Δ` climats fixe | Types en gain | `Δ` Pli 2025 | `Δ` Graines `0 / 1 / 2` (moy.) | Verdict J6 (seuil **−0,050 h**) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **39 stations** | 3,2741 → 3,2678 | −0,0063 h | 3,307 → 3,300 | **−0,007 h** | 6 / 7 | −0,005 h | −0,010 / −0,007 / +0,001 (**−0,005 h**) | **Rejeté** |
+| **35 métropole** (hors OM) | 3,2096 → 3,2003 | −0,0093 h | 3,311 → 3,299 | **−0,012 h** | 6 / 7 | −0,018 h | −0,002 / +0,001 / −0,003 (**−0,001 h**) | **Rejeté** (dans le bruit) |
+
+Détail par type climatique sur les **35 stations de métropole** (partition fixe, `M4` → `M4 + ERA5`) :
+- `T1` : 3,511 → 3,512 (+0,001 h) · `T2` : 2,663 → 2,644 (−0,019 h) · `T3` : 3,492 → 3,490 (−0,002 h) · `T4` : 3,654 → 3,648 (−0,006 h) · `T5` : 3,974 → 3,941 (−0,033 h) · `T7` : 3,403 → 3,397 (−0,006 h) · `T8` : 2,478 → 2,463 (−0,015 h).
+
+### 5.3 Conclusion et décision d'équipe (15/12/2026)
+
+- **Verdict : ERA5 (Open-Meteo `era5_seamless`) est REJETÉ.** Le gain (−0,012 h fixe, −0,001 h en moyenne sur les 3 partitions aléatoires en métropole) est 4 à 40 fois inférieur au seuil externe J6 (−0,050 h) et inférieur au bruit de CV (0,02 h).
+- **Interprétation physique** : les capteurs horaires INRAE sur site — en particulier la température à 5 cm du sol `i5`, couplée à `t`, `u` et `rg` — capturent déjà l'essentiel du refroidissement radiatif nocturne local, tandis que la maille ERA5 (~25 km pour `cloud_cover_low` et `boundary_layer_height`) lisse les microclimats de station.
+- **Décision actée** (canal `#3`, commentaire `#7731997256`) : **aucune variable ERA5 dans M6**, et la tâche B4 (déclaration des 53 URLs) n'est pas déclenchée pour cette source. Le lecteur `src/external/open_meteo.py` est conservé dans le dépôt à titre de preuve reproductible de l'ablation négative pour le rapport.
