@@ -10,7 +10,7 @@ from src.validation import station_cv
 
 
 # Ces tests n'ont pas de données horaires : blocs horaires et nettoyage désactivés.
-SANS_HORAIRE = {k: False for k in ("use_humidite", "use_rosee", "use_pluie", "use_nuit", "use_veille", "use_nettoyage")}
+SANS_HORAIRE = {k: False for k in ("use_humidite", "use_rosee", "use_pluie", "use_nuit", "use_veille", "use_nettoyage", "use_horaire")}
 
 
 def make_data(stations=("StationA", "StationB", "StationC", "StationD", "StationE"), years=(2019, 2020)):
@@ -91,7 +91,7 @@ class _Espion:
         self.vus.append(("fit", X["date"].dt.year.unique().tolist(), set(X["station_id"])))
         return self
 
-    def predict_frame(self, X):
+    def predict_frame(self, X, **kw):
         self.vus.append(("predict", X["date"].dt.year.unique().tolist(), set(X["station_id"])))
         return np.full(len(X), 5.0)
 

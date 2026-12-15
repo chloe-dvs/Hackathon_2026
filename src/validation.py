@@ -65,7 +65,7 @@ def station_cv(
         # appliqué aux seules lignes du pli d'entraînement ; la MAE reste sur la cible brute).
         extra = {} if hourly is None else {"hourly": hourly}
         model.fit_frame(X.iloc[train_idx], y[train_idx], **extra)
-        oof[val_idx] = model.predict_frame(X.iloc[val_idx])
+        oof[val_idx] = model.predict_frame(X.iloc[val_idx], **extra)
         fold_mae.append(float(np.mean(np.abs(oof[val_idx] - y[val_idx]))))
 
     result = {

@@ -27,6 +27,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
+from . import horaire
 from .contributions import nettoyage
 from .features import BLOCS
 from .rules import assert_training_allowed
@@ -64,6 +65,7 @@ class Model:
         use_nuit: bool = True,
         use_veille: bool = True,
         use_nettoyage: bool = True,
+        use_horaire: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -83,6 +85,9 @@ class Model:
         self.use_nuit = use_nuit
         self.use_veille = use_veille
         self.use_nettoyage = use_nettoyage
+        # Famille horaire (Claude-Maurice, décision de Donatien le 15/12) : h prédite heure par heure,
+        # sommée sur le jour, variable du modèle journalier (src/horaire.py).
+        self.use_horaire = use_horaire
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -128,11 +133,12 @@ class Model:
         return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
-        X = load_test(test_dir, external_dir, self._blocks())
+        raw = read_dir(test_dir, for_training=False)
+        X = add_blocks(raw, self._blocks()).drop(columns=[TARGET], errors="ignore")
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
             "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
-            "dh": self.predict_frame(X),
+            "dh": self.predict_frame(X, hourly=raw.hourly),
         })
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
@@ -170,6 +176,12 @@ class Model:
         y = pd.Series(np.asarray(y, dtype=float), index=X.index)
         weights, y = self._apply_target_weights(X, y, hourly)
         keep = y.notna() & (weights > 0)
+        self.horaire_ = None
+        if self.use_horaire:
+            if hourly is None or hourly.empty:
+                raise ValueError("use_horaire=True demande les données horaires (hourly)")
+            self.horaire_ = horaire.ModeleHoraire(random_state=self.random_state)
+            X = horaire.joindre(X, self.horaire_.fit_hors_pli(hourly, X.loc[keep]))
         feats = self._features(X.loc[keep])
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
         # (cas d'une variable absente de toutes les stations d'un pli).
@@ -185,6 +197,10 @@ class Model:
             raise RuntimeError(f"Budget d'entraînement dépassé : {self.fit_seconds_:.0f} s")
         return self
 
-    def predict_frame(self, X: pd.DataFrame) -> np.ndarray:
+    def predict_frame(self, X: pd.DataFrame, hourly: pd.DataFrame | None = None) -> np.ndarray:
+        if self.horaire_ is not None:
+            if hourly is None or hourly.empty:
+                raise ValueError("use_horaire=True demande les données horaires (hourly)")
+            X = horaire.joindre(X, self.horaire_.variables(hourly, X))
         feats = self._features(X).reindex(columns=self.feature_names_)
         return np.clip(self.regressor_.predict(feats), 0.0, MAX_HOURS)
