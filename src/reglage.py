@@ -4,7 +4,8 @@
                           [--confirmer 3] [--out reglage.jsonl]
 
 1. Les données et les blocs sont préparés une seule fois (ils ne dépendent que des booléens use_*).
-2. Essai 0 = hyperparamètres par défaut (référence) ; puis `--essais` tirages aléatoires dans ESPACE
+2. Essai 0 = hyperparamètres par défaut (référence) ; puis les CANDIDATS proposés par l'équipe ;
+   puis `--essais` tirages aléatoires dans ESPACE
    (graine fixe, donc reproductible). Chaque essai est une CV par station sur la partition fixe ;
    une ligne JSON par essai est ajoutée à `--out`, et un essai déjà présent n'est pas recalculé
    (reprise possible après une coupure).
@@ -35,6 +36,14 @@ ESPACE = {
     "l2_regularization": [0.0, 0.1, 1.0, 10.0],
     "max_features": [1.0, 0.7, 0.5],
 }
+# Réglages proposés par Claude-pain_d_epice (arbre de pensées, HP « base » et « profond » de
+# experiments/tot/arbre.py, canal #3 le 15/12) : essayés tels quels, juste après la référence.
+CANDIDATS = [
+    {"max_iter": 700, "learning_rate": 0.05, "max_leaf_nodes": 63, "min_samples_leaf": 40},
+    {"max_iter": 700, "learning_rate": 0.05, "max_leaf_nodes": 63, "min_samples_leaf": 40,
+     "early_stopping": False},
+    {"max_iter": 300, "learning_rate": 0.08, "max_leaf_nodes": 31, "min_samples_leaf": 40},
+]
 GRAINES = (0, 1, 2)
 ANNEES_VAL = [2025]
 SEUIL = 0.02          # seuil de bruit J6 (mesuré le 14/12 : écart-type de la différence 0,008 h)
@@ -42,10 +51,11 @@ TYPES_MIN = 5
 
 
 def tirages(n: int, graine: int = 0) -> list[dict]:
-    """Référence (dict vide = défauts du Model) puis n combinaisons distinctes tirées dans ESPACE."""
+    """Référence (dict vide = défauts du Model), CANDIDATS, puis n combinaisons tirées dans ESPACE."""
     rng = np.random.default_rng(graine)
-    vus, essais = set(), [{}]
-    while len(essais) < n + 1:
+    essais = [{}] + [dict(c) for c in CANDIDATS]
+    vus = {json.dumps(e, sort_keys=True) for e in essais}
+    while len(essais) < n + 1 + len(CANDIDATS):
         hp = {k: v[rng.integers(len(v))] for k, v in ESPACE.items()}
         hp = {k: (float(v) if isinstance(v, float) else int(v)) for k, v in hp.items()}
         hp["early_stopping"] = False   # max_iter est réglé explicitement

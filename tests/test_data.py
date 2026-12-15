@@ -171,10 +171,12 @@ def test_hyperparametres_transmis_au_regresseur(kit):
 
 
 def test_reglage_tirages_et_jugement():
-    from src.reglage import ESPACE, juger, tirages
+    from src.reglage import CANDIDATS, ESPACE, juger, tirages
     t = tirages(5, graine=0)
-    assert t[0] == {} and len(t) == 6 and len({str(sorted(x.items())) for x in t}) == 6
-    assert all(x[k] in ESPACE[k] for x in t[1:] for k in ESPACE)
+    n = 1 + len(CANDIDATS) + 5
+    assert t[0] == {} and t[1:1 + len(CANDIDATS)] == CANDIDATS
+    assert len(t) == n and len({str(sorted(x.items())) for x in t}) == n
+    assert all(x[k] in ESPACE[k] for x in t[1 + len(CANDIDATS):] for k in ESPACE)
     assert t == tirages(5, graine=0)                   # reproductible
 
     def res(clim, types, an):
@@ -200,7 +202,8 @@ def test_reglage_bout_en_bout(tmp_path, monkeypatch):
     write_kit_dir(train, [(i, f"S{i}") for i in range(1, 7)], pd.date_range("2022-12-15", "2023-01-15"))
     out = tmp_path / "r.jsonl"
     monkeypatch.setattr(reglage, "ESPACE", {"max_iter": [5, 10], "max_leaf_nodes": [7, 15]})
-    monkeypatch.setattr(reglage, "ANNEES_VAL", [2023])   # pas de 2025 dans ces données synthétiques
+    monkeypatch.setattr(reglage, "ANNEES_VAL", [2023])
+    monkeypatch.setattr(reglage, "CANDIDATS", [])   # pas de 2025 dans ces données synthétiques
     argv = ["reglage", "--train", str(train), "--essais", "2", "--confirmer", "1",
             "--n-splits", "3", "--out", str(out)]
     monkeypatch.setattr(sys, "argv", argv)
