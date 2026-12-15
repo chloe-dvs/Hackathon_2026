@@ -29,7 +29,8 @@ _PROPRES_REGRESSEUR = ("loss", "quantile")
 
 class DeuxTemps:
     def __init__(self, loss: str = "absolute_error", random_state: int | None = 0,
-                 mode: str = "mediane", quantiles: tuple[float, ...] = QUANTILES, **hyper):
+                 mode: str = "mediane", quantiles: tuple[float, ...] = QUANTILES,
+                 hyper_classifieur: dict | None = None, **hyper):
         if mode not in ("mediane", "porte"):
             raise ValueError(f"mode inconnu : {mode}")
         self.loss = loss   # gardé pour l'interface : la perte est fixée par chaque temps
@@ -37,6 +38,9 @@ class DeuxTemps:
         self.mode = mode
         self.quantiles = tuple(sorted(quantiles)) if mode == "mediane" else (0.5,)
         self.hyper = {k: v for k, v in hyper.items() if k not in _PROPRES_REGRESSEUR}
+        # Hyperparamètres propres au classifieur (calibration de p, relecture de Bernadette, PR #46) :
+        # remplacent ceux du régresseur pour le seul premier étage.
+        self.hyper_classifieur = dict(hyper_classifieur or {})
 
     def fit(self, X, y, sample_weight=None) -> "DeuxTemps":
         y = np.asarray(y, dtype=float)
@@ -47,7 +51,8 @@ class DeuxTemps:
         self.p_constante_ = None if 0 < positif.sum() < len(y) else float(positif.all())
         self.classifieur_ = None
         if self.p_constante_ is None:
-            self.classifieur_ = HistGradientBoostingClassifier(random_state=self.random_state, **self.hyper)
+            self.classifieur_ = HistGradientBoostingClassifier(random_state=self.random_state,
+                                                               **{**self.hyper, **self.hyper_classifieur})
             self.classifieur_.fit(X, positif.astype(int), sample_weight=w)
         self.regresseurs_ = []
         if not positif.any():
@@ -64,7 +69,7 @@ class DeuxTemps:
 
     def get_params(self, deep: bool = True) -> dict:
         return {"loss": self.loss, "random_state": self.random_state, "mode": self.mode,
-                "quantiles": self.quantiles, **self.hyper}
+                "quantiles": self.quantiles, "hyper_classifieur": self.hyper_classifieur, **self.hyper}
 
     @property
     def n_iter_(self) -> int:
