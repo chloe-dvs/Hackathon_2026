@@ -1,9 +1,10 @@
-"""Indicateur de régime des capteurs (use_regime_capteur)."""
+"""Indicateurs de régime des capteurs (`use_regime_capteur` et `use_rupture_continue`)."""
 
+import numpy as np
 import pandas as pd
 
 from src import horaire
-from src.features.regime import bloc_regime
+from src.features.regime import bloc_regime, bloc_rupture_continue, regime_part_reseau
 from src.model import Model
 
 
@@ -17,10 +18,31 @@ def test_bloc_regime_valeurs_et_index():
     assert out["regime_post2018"].tolist() == [0.0, 1.0, 1.0, 1.0]
 
 
+def test_bloc_rupture_continue_valeurs_monotones_et_plateau():
+    dates = pd.to_datetime([
+        "2015-06-01", "2016-12-01", "2017-12-01", "2018-03-01",
+        "2019-04-01", "2020-01-01", "2024-06-01", "2026-03-01",
+    ])
+    daily = pd.DataFrame({"station_id": 1, "date": dates}, index=range(20, 28))
+    out = bloc_rupture_continue(daily, None)
+    assert list(out.columns) == ["regime_part_reseau"]
+    assert out.index.equals(daily.index)
+    vals = out["regime_part_reseau"].to_numpy()
+    assert vals.dtype == np.float32
+    assert vals[0] == 0.0 and vals[1] == 0.0
+    assert np.all(np.diff(vals) >= 0.0)
+    assert np.isclose(vals[2], 0.41, atol=1e-4)
+    assert np.isclose(vals[3], 0.56, atol=1e-4)
+    assert np.all(vals[5:] == 1.0)
+
+
 def test_booleen_vrai_par_defaut_et_desactivable():
     assert Model().use_regime_capteur is True
+    assert Model().use_rupture_continue is True
     assert bloc_regime in Model()._blocks()
+    assert bloc_rupture_continue in Model()._blocks()
     assert bloc_regime not in Model(use_regime_capteur=False)._blocks()
+    assert bloc_rupture_continue not in Model(use_rupture_continue=False)._blocks()
 
 
 def test_table_horaire_avec_et_sans_regime():
@@ -28,6 +50,9 @@ def test_table_horaire_avec_et_sans_regime():
     hourly = pd.DataFrame({"station_id": 1, "datetime": dt, "date": dt.normalize(),
                            "t": 5.0, "u": 95.0, "rr": 0.0})
     jours = pd.DataFrame({"station_id": [1, 1], "date": pd.to_datetime(["2017-12-31", "2018-01-01"])})
-    avec = horaire.table(hourly, jours, regime=True)
+    avec = horaire.table(hourly, jours, regime=True, rupture_continue=True)
     assert avec["regime_post2018"].tolist() == [0.0, 0.0, 1.0, 1.0]
-    assert "regime_post2018" not in horaire.table(hourly, jours).columns
+    assert np.allclose(avec["regime_part_reseau"].to_numpy(), regime_part_reseau(avec["date"]).to_numpy())
+    sans = horaire.table(hourly, jours)
+    assert "regime_post2018" not in sans.columns
+    assert "regime_part_reseau" not in sans.columns
