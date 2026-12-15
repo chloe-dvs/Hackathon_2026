@@ -154,3 +154,61 @@ def test_run_cv_annees_val_et_graines(tmp_path):
     assert res["n_rows"] == 4 * 10                       # seuls les jours de 2023 sont évalués
     assert res["annees_val"] == [2023] and res["graine"] == 0
     assert np.isfinite(res["mae"])
+
+
+def test_hyperparametres_transmis_au_regresseur(kit):
+    train, _ = kit
+    m = Model(learning_rate=0.05, max_iter=7, max_leaf_nodes=15, min_samples_leaf=5,
+              l2_regularization=1.0, max_features=0.5, early_stopping=False).fit(str(train))
+    p = m.regressor_.get_params()
+    assert (p["learning_rate"], p["max_iter"], p["max_leaf_nodes"], p["min_samples_leaf"],
+            p["l2_regularization"], p["max_features"], p["early_stopping"]) == (0.05, 7, 15, 5, 1.0, 0.5, False)
+    assert m.regressor_.n_iter_ == 7
+    defaut = Model().hyperparametres()                 # défauts = scikit-learn = M4 inchangé
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    ref = HistGradientBoostingRegressor().get_params()
+    assert all(defaut[k] == ref[k] for k in defaut)
+
+
+def test_reglage_tirages_et_jugement():
+    from src.reglage import CANDIDATS, ESPACE, juger, tirages
+    t = tirages(5, graine=0)
+    n = 1 + len(CANDIDATS) + 5
+    assert t[0] == {} and t[1:1 + len(CANDIDATS)] == CANDIDATS
+    assert len(t) == n and len({str(sorted(x.items())) for x in t}) == n
+    assert all(x[k] in ESPACE[k] for x in t[1 + len(CANDIDATS):] for k in ESPACE)
+    assert t == tirages(5, graine=0)                   # reproductible
+
+    def res(clim, types, an):
+        return {"mae_climate_mean": clim, "mae_by_climate": {**types, "sans_type": 9.0}}, an
+    types_ref = {f"T{i}": 3.0 for i in (1, 2, 3, 4, 5, 7, 8)}
+    ref = {"fixe": res(3.30, types_ref, 0)[0], "graines": [{"mae_climate_mean": 3.30}] * 3,
+           "annees": {"mae_climate_mean": 3.20}}
+    mieux = {f"T{i}": 2.9 for i in (1, 2, 3, 4, 5, 7, 8)}
+    cand = {"fixe": res(3.27, mieux, 0)[0], "graines": [{"mae_climate_mean": 3.27}] * 3,
+            "annees": {"mae_climate_mean": 3.21}}
+    assert juger(ref, cand)["retenu"] and juger(ref, cand)["types_en_gain"] == "7/7"
+    cand["annees"] = {"mae_climate_mean": 3.25}        # recul de 0,05 h sur 2025 : rejeté
+    assert not juger(ref, cand)["retenu"]
+    cand["annees"] = {"mae_climate_mean": 3.20}
+    cand["graines"] = [{"mae_climate_mean": 3.27}, {"mae_climate_mean": 3.29}, {"mae_climate_mean": 3.27}]
+    assert not juger(ref, cand)["retenu"]              # gain < 0,05 non confirmé sur une graine
+
+
+def test_reglage_bout_en_bout(tmp_path, monkeypatch):
+    import json, sys
+    from src import reglage
+    train = tmp_path / "train"
+    write_kit_dir(train, [(i, f"S{i}") for i in range(1, 7)], pd.date_range("2022-12-15", "2023-01-15"))
+    out = tmp_path / "r.jsonl"
+    monkeypatch.setattr(reglage, "ESPACE", {"max_iter": [5, 10], "max_leaf_nodes": [7, 15]})
+    monkeypatch.setattr(reglage, "ANNEES_VAL", [2023])
+    monkeypatch.setattr(reglage, "CANDIDATS", [])   # pas de 2025 dans ces données synthétiques
+    argv = ["reglage", "--train", str(train), "--essais", "2", "--confirmer", "1",
+            "--n-splits", "3", "--out", str(out)]
+    monkeypatch.setattr(sys, "argv", argv)
+    reglage.main()
+    lignes = out.read_text(encoding="utf-8").splitlines()
+    assert len(lignes) == 3 and json.loads(lignes[0])["hp"] == {}
+    reglage.main()                                     # reprise : rien n'est recalculé
+    assert len(out.read_text(encoding="utf-8").splitlines()) == 3
