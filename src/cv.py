@@ -56,16 +56,21 @@ def mae_par_climat(station_id: pd.Series, err: pd.Series, climats_csv: Path = CL
     }
 
 
-def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool,
-           annees_val: list[int] | None = None, graine: int | None = None) -> dict:
-    model = Model(**params)
+def preparer(train_dir: str, params: dict, sans_outremer: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Lit train_dir et calcule les blocs une seule fois (ils ne dépendent que des booléens use_*)."""
     raw = read_dir(train_dir, for_training=True)
-    df = add_blocks(raw, model._blocks()).dropna(subset=[TARGET]).reset_index(drop=True)
+    df = add_blocks(raw, Model(**params)._blocks()).dropna(subset=[TARGET]).reset_index(drop=True)
     if sans_outremer and "longitude" in df.columns:
         df = df[df["longitude"] > OUTREMER_MAX_LONGITUDE].reset_index(drop=True)
+    return df, raw.hourly
+
+
+def evaluer(df: pd.DataFrame, hourly: pd.DataFrame, params: dict, n_splits: int = 5,
+            annees_val: list[int] | None = None, graine: int | None = None) -> dict:
+    """CV par station de Model(**params) sur un df déjà préparé (MAE globale, par station, par climat)."""
     res = station_cv(df, lambda: Model(**params), target_col="dh", date_col="date",
                      station_col="station_id", station_name_col="station_name", n_splits=n_splits,
-                     hourly=raw.hourly, annees_val=annees_val, graine=graine)
+                     hourly=hourly, annees_val=annees_val, graine=graine)
     err = pd.Series(np.abs(res["oof"] - df["dh"].to_numpy()))
     evalue = err.notna().to_numpy()   # avec annees_val, seules ces années sont évaluées
     df, err = df[evalue].reset_index(drop=True), err[evalue].reset_index(drop=True)
@@ -75,6 +80,12 @@ def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool,
     res["annees_val"], res["graine"] = annees_val, graine
     del res["oof"]
     return res
+
+
+def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool,
+           annees_val: list[int] | None = None, graine: int | None = None) -> dict:
+    df, hourly = preparer(train_dir, params, sans_outremer)
+    return evaluer(df, hourly, params, n_splits, annees_val, graine)
 
 
 def make_submission(train_dir: str, test_dir: str, sample_path: str, out: str, params: dict) -> float:
@@ -109,7 +120,8 @@ def main() -> None:
     annees_val = [int(x) for x in a.annees_val.split(",") if x.strip()] or None
     graines = [int(x) for x in a.graines.split(",") if x.strip()]
     if graines:
-        runs = [run_cv(a.train, params, a.n_splits, a.sans_outremer, annees_val, g) for g in graines]
+        df, hourly = preparer(a.train, params, a.sans_outremer)   # blocs calculés une fois
+        runs = [evaluer(df, hourly, params, a.n_splits, annees_val, g) for g in graines]
         clim = np.array([r["mae_climate_mean"] for r in runs], dtype=float)
         glob = np.array([r["mae"] for r in runs])
         res = {"graines": graines, "mae": glob.round(4).tolist(),

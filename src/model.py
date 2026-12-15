@@ -67,6 +67,13 @@ class Model:
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
+        learning_rate: float = 0.1,
+        max_iter: int = 100,
+        max_leaf_nodes: int = 31,
+        min_samples_leaf: int = 20,
+        l2_regularization: float = 0.0,
+        max_features: float = 1.0,
+        early_stopping: bool | str = "auto",
     ):
         # Blocs de variables horaires et nettoyage de la cible (Claude-pain_d_epice) : un booléen
         # chacun, True par défaut, pour l'étude d'ablation (run.py --params '{"use_x": false}').
@@ -79,6 +86,15 @@ class Model:
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
+        # Hyperparamètres du HistGradientBoostingRegressor (tâche M5, réglés par src/reglage.py).
+        # Valeurs par défaut = celles de scikit-learn, donc comportement identique au M4.
+        self.learning_rate = learning_rate
+        self.max_iter = max_iter
+        self.max_leaf_nodes = max_leaf_nodes
+        self.min_samples_leaf = min_samples_leaf
+        self.l2_regularization = l2_regularization
+        self.max_features = max_features
+        self.early_stopping = early_stopping
 
     # Blocs de variables (src/features/, Claude-pain_d_epice) : (nom du booléen, fonction).
     # Une fonction bloc(daily, hourly) -> DataFrame de nouvelles colonnes, même index que daily
@@ -142,6 +158,12 @@ class Model:
                 y = y.where(corrige.reindex(X.index).isna(), corrige.reindex(X.index))
         return weights, y
 
+    HYPERPARAMETRES = ("learning_rate", "max_iter", "max_leaf_nodes", "min_samples_leaf",
+                       "l2_regularization", "max_features", "early_stopping")
+
+    def hyperparametres(self) -> dict:
+        return {k: getattr(self, k) for k in self.HYPERPARAMETRES}
+
     def fit_frame(self, X: pd.DataFrame, y, hourly: pd.DataFrame | None = None) -> "Model":
         start = time.time()
         assert_training_allowed(X, self.date_col, self.station_name_col)
@@ -154,7 +176,7 @@ class Model:
         feats = feats.loc[:, feats.notna().any()]
         self.feature_names_ = list(feats.columns)
         self.regressor_ = HistGradientBoostingRegressor(
-            loss="absolute_error", random_state=self.random_state
+            loss="absolute_error", random_state=self.random_state, **self.hyperparametres()
         )
         sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()
         self.regressor_.fit(feats, y[keep].to_numpy(), sample_weight=sample_weight)
