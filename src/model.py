@@ -29,6 +29,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
 from . import horaire
 from .contributions import nettoyage
+from .contributions.deux_temps import DeuxTemps
 from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime
 from .rules import assert_training_allowed
 
@@ -69,6 +70,7 @@ class Model:
         use_horaire: bool = True,
         use_penman: bool = True,
         use_regime_capteur: bool = True,
+        use_deux_etages: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -98,6 +100,10 @@ class Model:
         # Indicateur de régime des capteurs (année >= 2018, src/features/regime.py, diagnostic de
         # Gemini-Bernadette, PR #40) : dans le modèle journalier et dans le modèle horaire.
         self.use_regime_capteur = use_regime_capteur
+        # Modèle à deux étages (src/contributions/deux_temps.py, Claude-pain_d_epice, piste M7 #42) :
+        # P(dh > 0) puis régressions quantiles de dh sachant dh > 0 ; prédiction = médiane du mélange,
+        # optimale pour la MAE. Mêmes hyperparamètres que le régresseur simple qu'il remplace.
+        self.use_deux_etages = use_deux_etages
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -207,7 +213,8 @@ class Model:
         # (cas d'une variable absente de toutes les stations d'un pli).
         feats = feats.loc[:, feats.notna().any()]
         self.feature_names_ = list(feats.columns)
-        self.regressor_ = HistGradientBoostingRegressor(
+        regresseur = DeuxTemps if getattr(self, "use_deux_etages", False) else HistGradientBoostingRegressor
+        self.regressor_ = regresseur(
             loss="absolute_error", random_state=self.random_state, **self.hyperparametres()
         )
         sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()

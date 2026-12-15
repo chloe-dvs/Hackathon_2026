@@ -1,0 +1,44 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.contributions.deux_temps import DeuxTemps
+
+
+def _donnees(n=3000, graine=0):
+    rng = np.random.default_rng(graine)
+    X = pd.DataFrame({"hum": rng.uniform(0, 1, n), "bruit": rng.normal(size=n)})
+    # Sec si hum < 0,4 ; sinon dh croît avec hum, avec une dispersion.
+    y = np.where(X["hum"] < 0.4, 0.0, np.clip(24 * X["hum"] + rng.normal(0, 2, n), 0.1, 24))
+    return X, y
+
+
+@pytest.mark.parametrize("mode", ["mediane", "porte"])
+def test_sortie_bornee_et_zeros(mode):
+    X, y = _donnees()
+    m = DeuxTemps(random_state=0, mode=mode, max_iter=50, learning_rate=0.1).fit(X, y)
+    pred = m.predict(X)
+    assert pred.shape == (len(X),) and np.isfinite(pred).all() and (pred >= 0).all()
+    sec = X["hum"] < 0.3
+    assert (pred[sec] == 0).mean() > 0.95   # la masse en 0 est bien prédite à 0
+    assert np.abs(pred - y).mean() < np.abs(np.median(y) - y).mean()
+
+
+def test_ignore_les_hyperparametres_du_regresseur_et_poids():
+    X, y = _donnees(800)
+    w = np.ones(len(y))
+    m = DeuxTemps(loss="absolute_error", random_state=0, max_iter=20, quantile=0.3)
+    m.fit(X, y, sample_weight=w)   # quantile= n'est pas passé au classifieur
+    assert len(m.regresseurs_) == 5
+
+
+def test_mediane_du_melange():
+    """Une seule valeur de x : p = 0,8 et dh > 0 uniforme sur [10, 20] donnent une médiane
+    au quantile 1 - 0,5 / 0,8 = 0,375 de U[10, 20], soit 13,75 h."""
+    rng = np.random.default_rng(1)
+    n = 20000
+    X = pd.DataFrame({"x": np.zeros(n)})
+    y = np.where(rng.uniform(size=n) < 0.2, 0.0, rng.uniform(10, 20, n))
+    m = DeuxTemps(random_state=0, max_iter=30, early_stopping=False).fit(X, y)
+    assert m.proba_positive(X.head(1))[0] == pytest.approx(0.8, abs=0.02)
+    assert m.predict(X.head(1))[0] == pytest.approx(13.75, abs=0.4)
