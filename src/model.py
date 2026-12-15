@@ -28,7 +28,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 
 from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
 from .contributions import nettoyage
-from .features import BLOCS
+from .features import BLOCS, BLOCS_PHYSIQUES
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
@@ -64,6 +64,7 @@ class Model:
         use_nuit: bool = True,
         use_veille: bool = True,
         use_nettoyage: bool = True,
+        use_penman: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -83,6 +84,9 @@ class Model:
         self.use_nuit = use_nuit
         self.use_veille = use_veille
         self.use_nettoyage = use_nettoyage
+        # Réservoir foliaire Penman-Monteith (src/features/physique.py, formules de Gemini-Bernadette) :
+        # pluie et rosée le remplissent, l'évaporation le vide, heure par heure. Aucun paramètre appris.
+        self.use_penman = use_penman
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -106,6 +110,7 @@ class Model:
         ("use_pluie", BLOCS["pluie"]),
         ("use_nuit", BLOCS["nuit"]),
         ("use_veille", BLOCS["veille"]),
+        ("use_penman", BLOCS_PHYSIQUES["penman"]),
     ]
 
     def _blocks(self) -> list:
