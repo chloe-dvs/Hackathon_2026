@@ -46,3 +46,10 @@ Formules de Gemini-Bernadette (`docs/recherche/modeles_physiques_formules.md`), 
 - **Rejeté : climatologie de station** (moyennes des entrées météo de chaque station, `bloc_station`, non branché) : 3,190 h global mais 3,252 h par climat (+0,018 h), graines 3,229 / 3,260 / 3,260 h (+0,005 à +0,019 h), pertes sur T1, T2, T5. Avec 35 stations, le modèle mémorise le site.
 - **Rejeté : pondération par climat** (chaque type pèse autant dans `fit`) : −0,005 h par climat, graines −0,005 / +0,006 / +0,003 h, sous le bruit. De plus, le fichier des types de climat ne sert qu'à la validation (Bernadette, décision de Donatien) : code retiré.
 - **Exploration (hors CV, entraînement seul) :** la MAE brute de `pm_dh` (heures de réservoir mouillé) vaut 3,91 h contre `dh` (référence P3 : 4,05 h). Avec un seuil de 0,05 mm et une évaporation doublée, elle descend à 3,58 h : piste M7 « calage du réservoir dans `fit` ».
+
+## Pistes M7 de pain_d_epice : contraintes monotones et recul T8 (15/12/2026)
+
+Mesures sur ma machine (mêmes versions que ci-dessus : comparer les écarts), MAE moyenne par climat, outre-mer retiré.
+
+- **Rejeté : contraintes monotones** (`src/contributions/monotone.py`, non branché ; 24 variables +1, 6 variables −1, signes vérifiés par Spearman). Sur M4 + Penman : +0,008 h en CV fixe, +0,011 / +0,018 / +0,005 h sur les graines, +0,019 h sur le pli 2025. Sur M6 sans horaire (réglage 1) : +0,016 h en CV fixe. Sorties : `experiments/ablation/monotone/m4_penman/`, `experiments/ablation/m7_rapide/`.
+- **Limite du modèle horaire (pour le rapport) :** le recul de `use_horaire` sur T8 (+0,044 h ici, +0,055 h chez Antoine) vient d'une seule station d'entraînement, Fourques (+0,76 h, 174 % du recul, chaque année). Sans elle, T8 gagne 0,036 h. À Fourques, l'horaire surestime les jours secs et courts (+1,2 et +1,9 h), alors que ses entrées horaires sont normales pour T8 : comportement propre au capteur, non corrigé (piste abandonnée, décision de Donatien). Script : `experiments/ablation/t8_horaire.py` ; analyse : `experiments/ablation/t8_horaire/analyse.txt`.
