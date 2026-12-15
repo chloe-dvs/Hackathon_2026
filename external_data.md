@@ -2,7 +2,8 @@
 
 > **STATUT (15/12/2026) : AUCUNE SOURCE EXTERNE ACTIVÉE DANS `Model`.**  
 > La candidate prioritaire n°1 (Open-Meteo ERA5 `models=era5_seamless`) a été testée en validation croisée complète sur les 39 stations d'entraînement le 15/12/2026 (`src/external/open_meteo.py`) et **rejetée au critère J6** (gain −0,012 h en métropole, −0,001 h moyen sur 3 graines, très en dessous du seuil externe de −0,050 h).  
-> Analyse complète et tableau chiffré : `docs/recherche/donnees_externes.md` (§5).
+> Analyse complète et tableau chiffré : `docs/recherche/donnees_externes.md` (§5).  
+> La candidate n°2 (NASA POWER Hourly) a été testée le 15/12/2026 sur le PC d'Antoine et **rejetée** : elle dégrade la MAE moyenne par climat (CV fixe +0,022 h, pli 2025 +0,025 h, pli 2023 +0,048 h). Voir la section Candidate 2.
 
 Fichier exigé par le kit Kaggle si le modèle utilise des données externes. Tant qu'aucune source externe n'est activée dans `Model`, `external_dir` peut être laissé à `None`.
 
@@ -30,15 +31,15 @@ Règles respectées (kit et sujet) :
 
 ---
 
-## Candidate 2 (en réserve, non retenue à ce stade) : NASA POWER Hourly (CERES SYN1deg + MERRA-2)
+## Candidate 2 (testée le 15/12/2026, REJETÉE) : NASA POWER Hourly (CERES SYN1deg + MERRA-2)
 
-- **Statut** : candidate n°2 (à tester en ablation CV avant J6)
-- **Paramètre du constructeur prévu** : `use_nasa_power` (booléen, `True` par défaut si retenue)
+- **Statut** : **REJETÉE** (non branchée dans `Model`). Mesure sur le PC d'Antoine, MAE moyenne par climat, M6 contre M6 + NASA POWER : CV fixe 2,974 contre 2,996 h (journalier seul : 2,982 h) ; pli 2025 2,972 contre 2,997 h ; pli 2023 2,663 contre 2,711 h ; T5 recule sur les trois mesures. Très loin du seuil externe de −0,050 h.
+- **Paramètre du constructeur testé** : `use_nasa_power` (non intégré au dépôt ; lecteur, test et patch archivés hors dépôt avec les mesures)
 - **Licence** : Domaine public / NASA Open Data (Langley Research Center, aucune clé API requise)
-- **Version / date de téléchargement** : NASA POWER Hourly API (`community=AG`, sources CERES SYN1deg & MERRA-2) — date de téléchargement exacte à figer en B4 (ex. `2026-12-16`)
-- **Variables retenues (sans humectation)** : `ALLSKY_SFC_LW_DWN` (rayonnement infrarouge thermique descendant), `CLOUD_AMT`, `PS`
-- **Schéma des fichiers bruts dans `external_dir`** (une ligne par station à générer si retenue ; exemple vérifié sur `45234009` Orléans) :
+- **Version / date de téléchargement** : NASA POWER Hourly API (`community=AG`, `time-standard=UTC`), téléchargée le `2026-12-15` pour les 53 stations, du 2015-01-01 au 2026-12-14 ; une URL et un SHA-256 par fichier
+- **Variables testées (sans humectation)** : `ALLSKY_SFC_LW_DWN`, `ALLSKY_SFC_SW_DWN`, `CLOUD_AMT`, `PS`, `T2MDEW`, `TS`, `GWETTOP`
+- **Schéma des fichiers bruts dans `external_dir`** (exemple, station d'entraînement 12232002) :
 
 | Fichier (chemin relatif dans `external_dir`) | URL exacte de téléchargement |
 |---|---|
-| `nasa_power/<station_id>.csv` *(exemple : `nasa_power/45234009.csv`)* | `https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=ALLSKY_SFC_LW_DWN,CLOUD_AMT,PS&community=AG&longitude=1.90936&latitude=47.82713&start=20150101&end=20261210&format=CSV` |
+| `nasa_power/<station_id>.csv` *(exemple : `nasa_power/12232002.csv`)* | `https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=ALLSKY_SFC_LW_DWN,ALLSKY_SFC_SW_DWN,CLOUD_AMT,PS,T2MDEW,TS,GWETTOP&community=AG&longitude=3.09523&latitude=43.91937&start=20150101&end=20261214&format=CSV&time-standard=UTC` |
