@@ -6,7 +6,7 @@ Usage : python experiments/ablation/correction_biais_simulation.py ; sortie dans
 import sys; sys.path.insert(0, ".")
 import numpy as np, pandas as pd
 from sklearn.model_selection import GroupKFold
-from src.contributions.correction_biais import CorrectionBiais
+from experiments.pistes_rejetees.correction_biais import CorrectionBiais
 d = pd.read_parquet("experiments/ablation/t8_horaire/oof.parquet").reset_index(drop=True)
 lignes = open("docs/recherche/types_climat_joly2010.csv", encoding="utf-8").read().splitlines()[1:]
 typ = {l.split(",")[0].strip(): l.split(",")[1].strip() for l in lignes}

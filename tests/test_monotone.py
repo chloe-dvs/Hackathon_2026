@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from src.contributions.monotone import CROISSANTES, DECROISSANTES, contraintes_monotones
+from experiments.pistes_rejetees.monotone import CROISSANTES, DECROISSANTES, contraintes_monotones
 
 
 def test_listes_disjointes():
