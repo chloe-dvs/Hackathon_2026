@@ -33,6 +33,8 @@ def write_kit_dir(root, stations, days, with_target=True, sep=";"):
                                "rr": rng.exponential(0.2, 24 * n), "t": rng.normal(10, 5, 24 * n),
                                "u": rng.uniform(40, 100, 24 * n), "u8": 0.0, "u9": 0.0,
                                "vt": rng.uniform(0, 5, 24 * n), "vx": rng.uniform(0, 10, 24 * n)})
+        if with_target:   # fraction mouillée de l'heure, 0 à 1 (format réel)
+            hourly["h"] = np.clip((hourly["u"] - 80) / 20, 0, 1).round(1)
         hourly.to_csv(root / "hourly" / f"{sid}.csv", index=False, sep=sep)
 
 
@@ -164,10 +166,9 @@ def test_hyperparametres_transmis_au_regresseur(kit):
     assert (p["learning_rate"], p["max_iter"], p["max_leaf_nodes"], p["min_samples_leaf"],
             p["l2_regularization"], p["max_features"], p["early_stopping"]) == (0.05, 7, 15, 5, 1.0, 0.5, False)
     assert m.regressor_.n_iter_ == 7
-    defaut = Model().hyperparametres()                 # défauts = scikit-learn = M4 inchangé
-    from sklearn.ensemble import HistGradientBoostingRegressor
-    ref = HistGradientBoostingRegressor().get_params()
-    assert all(defaut[k] == ref[k] for k in defaut)
+    assert Model().hyperparametres() == dict(          # défauts = réglage 1 de M5
+        learning_rate=0.05, max_iter=400, max_leaf_nodes=127, min_samples_leaf=200,
+        l2_regularization=1.0, max_features=0.7, early_stopping=False)
 
 
 def test_reglage_tirages_et_jugement():
@@ -205,10 +206,92 @@ def test_reglage_bout_en_bout(tmp_path, monkeypatch):
     monkeypatch.setattr(reglage, "ANNEES_VAL", [2023])
     monkeypatch.setattr(reglage, "CANDIDATS", [])   # pas de 2025 dans ces données synthétiques
     argv = ["reglage", "--train", str(train), "--essais", "2", "--confirmer", "1",
-            "--n-splits", "3", "--out", str(out)]
+            "--n-splits", "3", "--out", str(out), "--params", '{"use_horaire": false}']
     monkeypatch.setattr(sys, "argv", argv)
     reglage.main()
     lignes = out.read_text(encoding="utf-8").splitlines()
     assert len(lignes) == 3 and json.loads(lignes[0])["hp"] == {}
     reglage.main()                                     # reprise : rien n'est recalculé
     assert len(out.read_text(encoding="utf-8").splitlines()) == 3
+
+
+def test_horaire_decalages_ne_traversent_pas_les_trous():
+    from src.horaire import table
+    t = pd.date_range("2023-12-31 01:00", periods=3, freq="h").append(
+        pd.date_range("2025-01-01 01:00", periods=3, freq="h"))
+    hourly = pd.DataFrame({"station_id": 1, "datetime": t, "date": t.normalize(),
+                           "u": [91.0, 92, 93, 50, 60, 70], "t": 10.0, "rr": [1.0, 1, 1, 0, 0, 0], "h": 0.5})
+    jours = pd.DataFrame({"station_id": 1, "date": t.normalize().unique(), "altitude": 10.0})
+    x = table(hourly, jours)
+    assert np.isnan(x["u_m1"].iloc[3])                 # 2025-01-01 01:00 ne lit pas 2023-12-31
+    assert x["u_m1"].iloc[4] == 50 and x["rr_3h"].iloc[3] == 0 and x["rr_3h"].iloc[2] == 3
+
+
+def test_horaire_prediction_n_utilise_pas_h(kit):
+    from src.data import add_blocks, read_dir
+    train, _ = kit
+    m = Model().fit(str(train))
+    raw = read_dir(train, for_training=False)
+    X = add_blocks(raw, m._blocks()).drop(columns=["dh"])
+    p1 = m.predict_frame(X, hourly=raw.hourly)
+    brouille = raw.hourly.assign(h=np.random.default_rng(1).uniform(0, 1, len(raw.hourly)))
+    p2 = m.predict_frame(X, hourly=brouille)
+    assert np.allclose(p1, p2)                         # h (vide en test) n'entre pas en prédiction
+
+
+def test_horaire_hors_pli_et_valeurs_aberrantes(tmp_path):
+    from src.data import read_dir
+    from src.horaire import ModeleHoraire
+    train = tmp_path / "train"
+    write_kit_dir(train, [(i, f"S{i}") for i in range(1, 6)], pd.date_range("2022-01-01", "2022-01-20"))
+    raw = read_dir(train, for_training=True)
+    hourly = raw.hourly.copy()
+    hourly.loc[hourly.index[:5], "h"] = 15.0           # valeurs aberrantes > 1 : écartées
+    mh = ModeleHoraire(n_plis=5)
+    var = mh.fit_hors_pli(hourly, raw.daily)
+    assert set(var.columns) == {"hor_somme", "hor_moy24", "hor_n", "hor_n05", "hor_max"}
+    assert len(var) == len(raw.daily) and var["hor_somme"].between(0, 24).all()
+    assert (var["hor_n"] == 24).all()
+    # hors pli : la variable d'un jour d'entraînement ne dépend pas des h de sa propre station
+    h2 = hourly.copy()
+    h2.loc[h2["station_id"] == 1, "h"] = 1.0
+    var2 = ModeleHoraire(n_plis=5).fit_hors_pli(h2, raw.daily)
+    st1 = var.index.get_level_values("station_id") == 1
+    assert np.allclose(var.loc[st1, "hor_somme"], var2.loc[st1, "hor_somme"])
+
+
+def test_horaire_extremes(tmp_path):
+    from src.data import read_dir
+    from src.horaire import ModeleHoraire, joindre
+    train = tmp_path / "train"
+    write_kit_dir(train, [(i, f"S{i}") for i in range(1, 6)], pd.date_range("2022-01-01", "2022-01-10"))
+    raw = read_dir(train, for_training=True)
+    mh = ModeleHoraire(n_plis=5)
+    var = mh.fit_hors_pli(raw.hourly, raw.daily)
+    assert set(var.columns) == {"hor_somme", "hor_moy24", "hor_n", "hor_n05", "hor_max"}
+    assert var["hor_n05"].between(0, var["hor_n"]).all() and var["hor_max"].between(0, 1).all()
+    pred = mh.variables(raw.hourly.drop(columns=["h"]), raw.daily)
+    X = joindre(raw.daily, pred)
+    assert X[["hor_n05", "hor_max"]].notna().all().all()
+
+
+def test_outremer_exclu_du_fit_seulement(tmp_path, monkeypatch):
+    from src.data import read_dir
+    train = tmp_path / "train"
+    write_kit_dir(train, [(i, f"S{i}") for i in range(1, 5)], pd.date_range("2022-01-01", "2022-01-10"))
+    s = pd.read_csv(train / "stations.csv"); s.loc[s.station_id == 4, "longitude"] = -61.0
+    s.to_csv(train / "stations.csv", index=False)
+    vus = []
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    fit_orig = HistGradientBoostingRegressor.fit
+    monkeypatch.setattr(HistGradientBoostingRegressor, "fit",
+                        lambda self, X, y, **kw: vus.append(len(X)) or fit_orig(self, X, y, **kw))
+    Model(use_horaire=False).fit(str(train))
+    monkeypatch.setattr("src.model.OUTREMER_MAX_LONGITUDE", -1e9)   # seuil neutralisé
+    Model(use_horaire=False).fit(str(train))
+    monkeypatch.setattr("src.model.OUTREMER_MAX_LONGITUDE", -30.0)
+    assert vus == [30, 40]                             # 3 stations x 10 jours, puis 4 x 10
+    raw = read_dir(train, for_training=False)
+    m = Model(use_horaire=False).fit(str(train))
+    pred = m.predict(str(train))
+    assert len(pred) == 40 and pred["dh"].notna().all()   # l'outre-mer reste prédit

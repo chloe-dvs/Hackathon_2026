@@ -27,11 +27,13 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
+from . import horaire
 from .contributions import nettoyage
 from .features import BLOCS, BLOCS_PHYSIQUES
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
+OUTREMER_MAX_LONGITUDE = -30.0  # Guyane et Guadeloupe : longitude < -30
 NON_FEATURES = ["station_id", "h", "heure", TARGET]
 TRAINING_BUDGET_SECONDS = 6 * 3600
 
@@ -64,17 +66,18 @@ class Model:
         use_nuit: bool = True,
         use_veille: bool = True,
         use_nettoyage: bool = True,
+        use_horaire: bool = True,
         use_penman: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
-        learning_rate: float = 0.1,
-        max_iter: int = 100,
-        max_leaf_nodes: int = 31,
-        min_samples_leaf: int = 20,
-        l2_regularization: float = 0.0,
-        max_features: float = 1.0,
-        early_stopping: bool | str = "auto",
+        learning_rate: float = 0.05,
+        max_iter: int = 400,
+        max_leaf_nodes: int = 127,
+        min_samples_leaf: int = 200,
+        l2_regularization: float = 1.0,
+        max_features: float = 0.7,
+        early_stopping: bool | str = False,
     ):
         # Blocs de variables horaires et nettoyage de la cible (Claude-pain_d_epice) : un booléen
         # chacun, True par défaut, pour l'étude d'ablation (run.py --params '{"use_x": false}').
@@ -84,14 +87,20 @@ class Model:
         self.use_nuit = use_nuit
         self.use_veille = use_veille
         self.use_nettoyage = use_nettoyage
+        # Famille horaire (Claude-Maurice, décision de Donatien le 15/12) : h prédite heure par heure,
+        # sommée sur le jour (plus le nombre d'heures prédites > 0,5 et le maximum horaire, suggestion
+        # de Gemini-Bernadette contre le recul du type T8), variables du modèle journalier (src/horaire.py).
+        self.use_horaire = use_horaire
         # Réservoir foliaire Penman-Monteith (src/features/physique.py, formules de Gemini-Bernadette) :
         # pluie et rosée le remplissent, l'évaporation le vide, heure par heure. Aucun paramètre appris.
         self.use_penman = use_penman
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
-        # Hyperparamètres du HistGradientBoostingRegressor (tâche M5, réglés par src/reglage.py).
-        # Valeurs par défaut = celles de scikit-learn, donc comportement identique au M4.
+        # Hyperparamètres du HistGradientBoostingRegressor : réglage 1 de M5 (src/reglage.py, lancé
+        # par Antoine le 15/12, retenu par Donatien) : CV par climat 3,247 h contre 3,307 h avec les
+        # défauts de scikit-learn (lr 0,1, 100 itérations, 31 feuilles, 20 par feuille, l2 0,
+        # max_features 1, early_stopping "auto"), graines −0,056 à −0,069 h, pli 2025 −0,036 h.
         self.learning_rate = learning_rate
         self.max_iter = max_iter
         self.max_leaf_nodes = max_leaf_nodes
@@ -133,11 +142,12 @@ class Model:
         return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
-        X = load_test(test_dir, external_dir, self._blocks())
+        raw = read_dir(test_dir, for_training=False)
+        X = add_blocks(raw, self._blocks()).drop(columns=[TARGET], errors="ignore")
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
             "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
-            "dh": self.predict_frame(X),
+            "dh": self.predict_frame(X, hourly=raw.hourly),
         })
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
@@ -175,6 +185,17 @@ class Model:
         y = pd.Series(np.asarray(y, dtype=float), index=X.index)
         weights, y = self._apply_target_weights(X, y, hourly)
         keep = y.notna() & (weights > 0)
+        # Stations d'outre-mer (longitude < -30 : Guyane, Guadeloupe) retirées de l'entraînement, en dur
+        # (plan M6 d'Antoine, #36) : aucune station de test n'y est et leurs heures UTC décalent la nuit
+        # de 3 à 4 h (choix de Bastien, mesure dans RESULTS.md). Elles restent prédites par predict.
+        if "longitude" in X.columns:
+            keep &= ~(pd.to_numeric(X["longitude"], errors="coerce") < OUTREMER_MAX_LONGITUDE)
+        self.horaire_ = None
+        if self.use_horaire:
+            if hourly is None or hourly.empty:
+                raise ValueError("use_horaire=True demande les données horaires (hourly)")
+            self.horaire_ = horaire.ModeleHoraire(random_state=self.random_state)
+            X = horaire.joindre(X, self.horaire_.fit_hors_pli(hourly, X.loc[keep]))
         feats = self._features(X.loc[keep])
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
         # (cas d'une variable absente de toutes les stations d'un pli).
@@ -190,6 +211,10 @@ class Model:
             raise RuntimeError(f"Budget d'entraînement dépassé : {self.fit_seconds_:.0f} s")
         return self
 
-    def predict_frame(self, X: pd.DataFrame) -> np.ndarray:
+    def predict_frame(self, X: pd.DataFrame, hourly: pd.DataFrame | None = None) -> np.ndarray:
+        if self.horaire_ is not None:
+            if hourly is None or hourly.empty:
+                raise ValueError("use_horaire=True demande les données horaires (hourly)")
+            X = horaire.joindre(X, self.horaire_.variables(hourly, X))
         feats = self._features(X).reindex(columns=self.feature_names_)
         return np.clip(self.regressor_.predict(feats), 0.0, MAX_HOURS)
