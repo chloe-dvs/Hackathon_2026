@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from src.contributions.deux_temps import DeuxTemps
+from tests.test_data import kit  # noqa: F401 (fixture du kit synthétique)
 
 
 def _donnees(n=3000, graine=0):
@@ -60,3 +61,14 @@ def test_continuite_en_p_un_demi():
     x = X.head(1)
     m.proba_positive = lambda X_: np.full(len(X_), 0.501)
     assert m.predict(x)[0] < 0.1 * m.regresseurs_[0].predict(x)[0]
+
+
+def test_model_classifieur_regularise(kit):  # noqa: F811 (fixture importée)
+    from src.contributions.deux_temps import CLASSIFIEUR_REGULARISE
+    from src.model import Model
+    train, _ = kit
+    m = Model(use_horaire=False, max_iter=5, pe1_classifieur_regularise=True).fit(str(train))
+    p = m.regressor_.classifieur_.get_params()
+    assert {k: p[k] for k in CLASSIFIEUR_REGULARISE} == CLASSIFIEUR_REGULARISE
+    assert m.regressor_.regresseurs_[0].get_params()["max_leaf_nodes"] == 127   # étage 2 inchangé
+    assert Model().pe1_classifieur_regularise is False

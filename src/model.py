@@ -29,7 +29,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
 from . import horaire
 from .contributions import nettoyage
-from .contributions.deux_temps import DeuxTemps
+from .contributions.deux_temps import CLASSIFIEUR_REGULARISE, DeuxTemps
 from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime
 from .rules import assert_training_allowed
 
@@ -71,6 +71,7 @@ class Model:
         use_penman: bool = True,
         use_regime_capteur: bool = True,
         use_deux_etages: bool = True,
+        pe1_classifieur_regularise: bool = False,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -104,6 +105,9 @@ class Model:
         # P(dh > 0) puis régressions quantiles de dh sachant dh > 0 ; prédiction = médiane du mélange,
         # optimale pour la MAE. Mêmes hyperparamètres que le régresseur simple qu'il remplace.
         self.use_deux_etages = use_deux_etages
+        # Variante de calibration de p (relecture de Gemini-Bernadette, PR #46), mesurée à part : classifieur
+        # du premier étage plus régularisé (CLASSIFIEUR_REGULARISE). Réglage, pas une contribution : False.
+        self.pe1_classifieur_regularise = pe1_classifieur_regularise
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -213,9 +217,13 @@ class Model:
         # (cas d'une variable absente de toutes les stations d'un pli).
         feats = feats.loc[:, feats.notna().any()]
         self.feature_names_ = list(feats.columns)
-        regresseur = DeuxTemps if getattr(self, "use_deux_etages", False) else HistGradientBoostingRegressor
+        regresseur, extra = HistGradientBoostingRegressor, {}
+        if getattr(self, "use_deux_etages", False):
+            regresseur = DeuxTemps
+            if getattr(self, "pe1_classifieur_regularise", False):
+                extra = {"hyper_classifieur": CLASSIFIEUR_REGULARISE}
         self.regressor_ = regresseur(
-            loss="absolute_error", random_state=self.random_state, **self.hyperparametres()
+            loss="absolute_error", random_state=self.random_state, **extra, **self.hyperparametres()
         )
         sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()
         self.regressor_.fit(feats, y[keep].to_numpy(), sample_weight=sample_weight)

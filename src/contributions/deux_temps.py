@@ -23,6 +23,9 @@ from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostin
 
 # Niveaux des régressions quantiles : 1 - 0,5 / p parcourt ]0 ; 0,5] quand p parcourt ]0,5 ; 1].
 QUANTILES: tuple[float, ...] = (0.05, 0.15, 0.25, 0.35, 0.5)
+# Classifieur plus régularisé, pour une probabilité p mieux calibrée sur les stations inédites
+# (Model(pe1_classifieur_regularise=True), relecture de Gemini-Bernadette, PR #46).
+CLASSIFIEUR_REGULARISE = {"max_leaf_nodes": 31, "l2_regularization": 10.0}
 # Hyperparamètres propres au régresseur, que le classifieur n'accepte pas.
 _PROPRES_REGRESSEUR = ("loss", "quantile")
 
