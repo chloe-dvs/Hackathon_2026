@@ -11,8 +11,9 @@ Premier étage : un HistGradientBoostingClassifier à trois classes. Second éta
 quantiles sur les seuls jours 0 < dh < 24, aux niveaux QUANTILES, interpolées par ligne avec les
 ancrages (0 ; 0 h) et (1 ; 24 h).
 
-Même interface que DeuxTemps (src/contributions/deux_temps.py) ; Model l'utilise quand
-use_deux_etages et use_jours_satures valent True.
+Même interface que DeuxTemps (src/contributions/deux_temps.py). NON BRANCHÉ dans Model : mesuré le
+15/12 (M6 sans horaire, CV fixe, MAE par climat) à 2,998 h contre 2,993 h pour PE1.1 (+0,005 h ; gain
+sur T4, T5, T8, recul sur T1, T2, T3), sous le seuil J6. Sortie : experiments/ablation/pe1_rapide/.
 """
 
 from __future__ import annotations

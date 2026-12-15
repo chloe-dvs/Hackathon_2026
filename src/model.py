@@ -30,7 +30,6 @@ from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F
 from . import horaire
 from .contributions import nettoyage
 from .contributions.deux_temps import CLASSIFIEUR_REGULARISE, DeuxTemps
-from .contributions.jours_satures import TroisTemps
 from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime, bloc_rupture_continue
 from .rules import assert_training_allowed
 
@@ -74,7 +73,6 @@ class Model:
         use_rupture_continue: bool = True,
         use_deux_etages: bool = True,
         pe1_classifieur_regularise: bool = False,
-        use_jours_satures: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -114,10 +112,6 @@ class Model:
         # Variante de calibration de p (relecture de Gemini-Bernadette, PR #46), mesurée à part : classifieur
         # du premier étage plus régularisé (CLASSIFIEUR_REGULARISE). Réglage, pas une contribution : False.
         self.pe1_classifieur_regularise = pe1_classifieur_regularise
-        # Jours saturés (src/contributions/jours_satures.py, Claude-pain_d_epice, piste M7 #42) : le modèle à
-        # deux étages reçoit une troisième classe, dh = 24 h ; prédiction = médiane du mélange à trois parts.
-        # N'agit que si use_deux_etages vaut True.
-        self.use_jours_satures = use_jours_satures
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -233,7 +227,7 @@ class Model:
         self.feature_names_ = list(feats.columns)
         regresseur, extra = HistGradientBoostingRegressor, {}
         if getattr(self, "use_deux_etages", False):
-            regresseur = TroisTemps if getattr(self, "use_jours_satures", False) else DeuxTemps
+            regresseur = DeuxTemps
             if getattr(self, "pe1_classifieur_regularise", False):
                 extra = {"hyper_classifieur": CLASSIFIEUR_REGULARISE}
         self.regressor_ = regresseur(
