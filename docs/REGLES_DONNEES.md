@@ -22,6 +22,16 @@ Pendant 2024 et 2026, les entrées (distribuées ou externes) servent **uniqueme
 - Les sources externes publiques : réanalyses, satellite, Météo-France, etc.
 - Écarter des données d'entraînement jugées peu fiables.
 
+## Exception : sondes Kaggle (autorisation des enseignants, 15/12)
+
+Les enseignants ont autorisé oralement, le 15/12 vers 11:00, à calibrer le modèle final à partir des scores publics de soumissions spécifiques (« sondes »). Autorisation rapportée par Bastien Moriconi et confirmée par Tiphain Collet ; inscription décidée par Antoine Cassé le 15/12. Une trace écrite des enseignants sera ajoutée ici si elle est obtenue.
+
+Périmètre retenu par l'équipe :
+- seulement des paramètres globaux, communs aux scores public et privé (par exemple un décalage global des prédictions, ou les poids de 2 ou 3 modèles) ; jamais de réglage station par station ;
+- un paramètre par sonde, chaque sonde comptée dans le quota et notée dans `docs/SOUMISSIONS.md` ;
+- méthode, scores et décisions tracés dans `experiments/calibration/` et déclarés dans le rapport ;
+- `fit` ne voit toujours aucune donnée des stations ni des années de test : la calibration est un post-traitement de `predict`, aux constantes écrites en dur.
+
 ## Traçabilité obligatoire des données externes
 
 Déclaration dans **`external_data.md`** (exigé par le kit), pour chaque source : nom, **URL exacte de chaque fichier**, **version exacte** (ou date de téléchargement si la source n'en a pas), **chemin relatif** du fichier dans `external_dir`. Les fichiers de données ne sont pas rendus : les organisateurs les téléchargent et les placent dans `external_dir`.

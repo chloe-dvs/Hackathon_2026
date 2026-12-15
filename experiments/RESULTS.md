@@ -26,3 +26,23 @@ Environnement de calcul : Python 3.10.11, numpy 2.2.6, pandas 2.3.3, scikit-lear
 | les six (baseline) | +0,197 | +0,271 | 7 sur 7 | +0,266 / +0,275 / +0,260 | +0,328 | – |
 
 Écart-type de la MAE par climat entre graines : 0,009 h. Script : `experiments/ablation/ablation_p5.sh` ; sorties JSON : `experiments/ablation/resultats_stations/`, `resultats_graines/`, `resultats_2025/`.
+
+## Blocs physiques horaires (pain_d_epice, 15/12/2026)
+
+Formules de Gemini-Bernadette (`docs/recherche/modeles_physiques_formules.md`), codées dans `src/features/physique.py` sans paramètre appris : surface exposée sous le point de rosée (`i5 − Td`), CART de Gleason et Kim, réservoir foliaire Penman-Monteith, DPD à hystérésis. Mesure avec `python -m src.cv` sur M4 (code de main a2366c6 + ces blocs) : CV par station (GroupKFold 5 plis, 39 stations), graines 0,1,2, pli 2025. Même environnement que P5 (pandas 2.3.3, scikit-learn 1.7.2) : comparer les écarts, pas les valeurs absolues. Script : `experiments/ablation/ablation_physique.sh`, exécuté sur la version intermédiaire de `Model` qui avait un booléen par bloc ; sorties dans `experiments/ablation/physique/` (climatologie de station : `complet_station.txt`).
+
+| Configuration | MAE globale, CV stations | Climat, CV stations | Types meilleurs que M4 | Climat, graines 0 / 1 / 2 | Climat, pli 2025 |
+|---|---|---|---|---|---|
+| M4 (aucun bloc physique) | 3,277 | 3,322 (+0,000) | 0/7 | 3,312 / 3,329 / 3,316 | 3,201 (+0,000) |
+| M4 + 4 blocs physiques | 3,198 | 3,234 (−0,088) | 7/7 | 3,234 / 3,241 / 3,244 | 3,130 (−0,071) |
+| … sans surface | 3,194 | 3,240 (−0,082) | 6/7 | 3,237 / 3,250 / 3,256 | 3,132 (−0,069) |
+| … sans CART | 3,190 | 3,225 (−0,097) | 7/7 | 3,234 / 3,237 / 3,241 | 3,132 (−0,069) |
+| … sans Penman | 3,237 | 3,274 (−0,048) | 7/7 | 3,286 / 3,300 / 3,290 | 3,157 (−0,044) |
+| … sans hystérésis | 3,187 | 3,232 (−0,090) | 7/7 | 3,234 / 3,245 / 3,255 | 3,128 (−0,073) |
+| M4 + Penman seul | 3,194 | 3,239 (−0,083) | 7/7 | 3,245 / 3,242 / 3,256 | 3,128 (−0,073) |
+| M4 + 4 blocs + pondération par climat | 3,186 | 3,229 (−0,093) | 7/7 | 3,229 / 3,247 / 3,247 | 3,122 (−0,079) |
+
+- **Retenu : `use_penman` seul** (seul bloc branché dans `Model`). Seul, il apporte presque tout le gain des quatre blocs : −0,083 h par climat en CV stations, −0,067 / −0,087 / −0,060 h sur les graines, −0,073 h sur le pli 2025, 7 types sur 7. Surface, CART et hystérésis restent sous le bruit (0,02 h) en sa présence : non branchés.
+- **Rejeté : climatologie de station** (moyennes des entrées météo de chaque station, `bloc_station`, non branché) : 3,190 h global mais 3,252 h par climat (+0,018 h), graines 3,229 / 3,260 / 3,260 h (+0,005 à +0,019 h), pertes sur T1, T2, T5. Avec 35 stations, le modèle mémorise le site.
+- **Rejeté : pondération par climat** (chaque type pèse autant dans `fit`) : −0,005 h par climat, graines −0,005 / +0,006 / +0,003 h, sous le bruit. De plus, le fichier des types de climat ne sert qu'à la validation (Bernadette, décision de Donatien) : code retiré.
+- **Exploration (hors CV, entraînement seul) :** la MAE brute de `pm_dh` (heures de réservoir mouillé) vaut 3,91 h contre `dh` (référence P3 : 4,05 h). Avec un seuil de 0,05 mm et une évaporation doublée, elle descend à 3,58 h : piste M7 « calage du réservoir dans `fit` ».

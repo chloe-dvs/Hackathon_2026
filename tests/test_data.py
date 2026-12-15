@@ -249,7 +249,7 @@ def test_horaire_hors_pli_et_valeurs_aberrantes(tmp_path):
     hourly.loc[hourly.index[:5], "h"] = 15.0           # valeurs aberrantes > 1 : écartées
     mh = ModeleHoraire(n_plis=5)
     var = mh.fit_hors_pli(hourly, raw.daily)
-    assert set(var.columns) == {"hor_somme", "hor_moy24", "hor_n"}
+    assert set(var.columns) == {"hor_somme", "hor_moy24", "hor_n", "hor_n05", "hor_max"}
     assert len(var) == len(raw.daily) and var["hor_somme"].between(0, 24).all()
     assert (var["hor_n"] == 24).all()
     # hors pli : la variable d'un jour d'entraînement ne dépend pas des h de sa propre station
@@ -266,7 +266,7 @@ def test_horaire_extremes(tmp_path):
     train = tmp_path / "train"
     write_kit_dir(train, [(i, f"S{i}") for i in range(1, 6)], pd.date_range("2022-01-01", "2022-01-10"))
     raw = read_dir(train, for_training=True)
-    mh = ModeleHoraire(n_plis=5, extremes=True)
+    mh = ModeleHoraire(n_plis=5)
     var = mh.fit_hors_pli(raw.hourly, raw.daily)
     assert set(var.columns) == {"hor_somme", "hor_moy24", "hor_n", "hor_n05", "hor_max"}
     assert var["hor_n05"].between(0, var["hor_n"]).all() and var["hor_max"].between(0, 1).all()
@@ -287,7 +287,9 @@ def test_outremer_exclu_du_fit_seulement(tmp_path, monkeypatch):
     monkeypatch.setattr(HistGradientBoostingRegressor, "fit",
                         lambda self, X, y, **kw: vus.append(len(X)) or fit_orig(self, X, y, **kw))
     Model(use_horaire=False).fit(str(train))
-    Model(use_horaire=False, use_exclure_outremer=False).fit(str(train))
+    monkeypatch.setattr("src.model.OUTREMER_MAX_LONGITUDE", -1e9)   # seuil neutralisé
+    Model(use_horaire=False).fit(str(train))
+    monkeypatch.setattr("src.model.OUTREMER_MAX_LONGITUDE", -30.0)
     assert vus == [30, 40]                             # 3 stations x 10 jours, puis 4 x 10
     raw = read_dir(train, for_training=False)
     m = Model(use_horaire=False).fit(str(train))

@@ -20,7 +20,7 @@ Prédire la **durée d'humectation foliaire quotidienne, en heures** (de 0 à 24
 
 ## Règles absolues (source : sujet officiel, section 5)
 
-1. **Aucune donnée des 14 stations de test** ne sert à entraîner ou à régler un modèle, quelle que soit la variable, quelle que soit l'année. Liste des stations dans `docs/REGLES_DONNEES.md`.
+1. **Aucune donnée des 14 stations de test** ne sert à entraîner ou à régler un modèle, quelle que soit la variable, quelle que soit l'année. Liste des stations dans `docs/REGLES_DONNEES.md`. Seule exception : les sondes Kaggle autorisées par les enseignants (15/12), limitées à des paramètres globaux, voir la section « Exception » de `docs/REGLES_DONNEES.md`.
 2. **Aucune donnée des années de test (2024 et 2026)** ne sert à entraîner ou à régler un modèle, quelle qu'en soit la source. Pendant ces années, les entrées (distribuées ou externes) servent uniquement à calculer les prédictions.
 3. **Aucune source externe contenant des mesures d'humectation foliaire**, quel que soit le réseau.
 4. Utiliser **uniquement la version des données distribuée sur Kaggle**, jamais le jeu public INRAE.

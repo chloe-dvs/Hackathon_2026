@@ -25,10 +25,9 @@ from .data import HOURLY_TARGET
 VARIABLES = ["t", "u", "rr", "rg", "vt", "vx", "i5", "par_h", "u8", "u9"]
 META = ["altitude", "longitude", "latitude"]
 CLES = ["station_id", "date"]
-COLONNES_JOUR = ["hor_somme", "hor_moy24", "hor_n"]
-# Extrêmes du jour (suggestion de Gemini-Bernadette, 15/12, contre le recul du type T8) :
+# hor_n05 et hor_max (suggestion de Gemini-Bernadette, 15/12, contre le recul du type T8) :
 # nombre d'heures prédites mouillées à plus de 50 % et maximum horaire prédit.
-COLONNES_EXTREMES = ["hor_n05", "hor_max"]
+COLONNES_JOUR = ["hor_somme", "hor_moy24", "hor_n", "hor_n05", "hor_max"]
 HP = dict(max_iter=200, learning_rate=0.1, max_leaf_nodes=63, min_samples_leaf=100,
           early_stopping=False)
 
@@ -78,25 +77,21 @@ def _colonnes(x: pd.DataFrame) -> list[str]:
     return [c for c in x.columns if c not in CLES + [HOURLY_TARGET]]
 
 
-def _somme_par_jour(x: pd.DataFrame, pred: np.ndarray, borne: float, extremes: bool = False) -> pd.DataFrame:
+def _somme_par_jour(x: pd.DataFrame, pred: np.ndarray, borne: float) -> pd.DataFrame:
     p = pd.Series(np.clip(pred, 0.0, borne), index=x.index)
     g = p.groupby([x["station_id"], x["date"]])
     out = pd.DataFrame({"hor_somme": g.sum(), "hor_n": g.size()})
     out["hor_moy24"] = g.mean() * 24
-    if not extremes:
-        return out[COLONNES_JOUR]
     out["hor_n05"] = (p > 0.5).groupby([x["station_id"], x["date"]]).sum()
     out["hor_max"] = g.max()
-    return out[COLONNES_JOUR + COLONNES_EXTREMES]
+    return out[COLONNES_JOUR]
 
 
 class ModeleHoraire:
     """Régression de `h` heure par heure (perte L2 : la somme des espérances estime dh)."""
 
-    def __init__(self, random_state: int = 0, n_plis: int = 4, max_lignes: int = 800_000,
-                 extremes: bool = False):
+    def __init__(self, random_state: int = 0, n_plis: int = 4, max_lignes: int = 800_000):
         self.random_state = random_state
-        self.extremes = extremes
         self.n_plis = n_plis
         self.max_lignes = max_lignes
 
@@ -128,18 +123,17 @@ class ModeleHoraire:
         self.modele_ = self._ajuster(appris)
         if n_plis < 2:   # trop peu de stations : prédiction en échantillon (tests seulement)
             pred = self.modele_.predict(x[self.colonnes_])
-        return _somme_par_jour(x, pred, self.borne_, self.extremes)
+        return _somme_par_jour(x, pred, self.borne_)
 
     def variables(self, hourly: pd.DataFrame, jours: pd.DataFrame) -> pd.DataFrame:
         """Variables journalières des jours à prédire, avec le modèle final (h n'est pas lue)."""
         x = table(hourly.drop(columns=[HOURLY_TARGET], errors="ignore"), jours)
         if x.empty:
-            return pd.DataFrame(columns=COLONNES_JOUR + (COLONNES_EXTREMES if self.extremes else []))
-        return _somme_par_jour(x, self.modele_.predict(x[self.colonnes_]), self.borne_, self.extremes)
+            return pd.DataFrame(columns=COLONNES_JOUR)
+        return _somme_par_jour(x, self.modele_.predict(x[self.colonnes_]), self.borne_)
 
 
 def joindre(X: pd.DataFrame, var: pd.DataFrame) -> pd.DataFrame:
     """Ajoute les variables journalières à X (NaN pour un jour sans heures)."""
     cle = pd.MultiIndex.from_frame(X[CLES])
-    colonnes = list(var.columns) or COLONNES_JOUR
-    return X.assign(**{c: var[c].reindex(cle).to_numpy() for c in colonnes})
+    return X.assign(**{c: var[c].reindex(cle).to_numpy() if c in var else np.nan for c in COLONNES_JOUR})
