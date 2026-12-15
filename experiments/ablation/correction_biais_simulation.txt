@@ -1,0 +1,21 @@
+seuil 0.0 k 1 retr 0.0 : Δ climat toutes années +0.000 | 2019-25 +0.000 | 2025 +0.000
+seuil 0.0 k 1 retr 3.0 : Δ climat toutes années +0.000 | 2019-25 +0.000 | 2025 +0.000
+seuil 0.0 k 3 retr 0.0 : Δ climat toutes années -0.001 | 2019-25 +0.007 | 2025 +0.007
+seuil 0.0 k 3 retr 3.0 : Δ climat toutes années -0.001 | 2019-25 +0.003 | 2025 +0.003
+seuil 0.0 k 4 retr 0.0 : Δ climat toutes années +0.003 | 2019-25 +0.005 | 2025 +0.005
+seuil 0.0 k 4 retr 3.0 : Δ climat toutes années +0.001 | 2019-25 +0.002 | 2025 +0.002
+seuil 0.0 k 6 retr 0.0 : Δ climat toutes années +0.003 | 2019-25 +0.011 | 2025 +0.007
+seuil 0.0 k 6 retr 3.0 : Δ climat toutes années -0.000 | 2019-25 +0.004 | 2025 +0.002
+seuil 2.0 k 1 retr 0.0 : Δ climat toutes années +0.001 | 2019-25 +0.011 | 2025 +0.007
+seuil 2.0 k 1 retr 3.0 : Δ climat toutes années +0.001 | 2019-25 +0.010 | 2025 +0.006
+seuil 2.0 k 3 retr 0.0 : Δ climat toutes années +0.007 | 2019-25 +0.024 | 2025 +0.030
+seuil 2.0 k 3 retr 3.0 : Δ climat toutes années +0.004 | 2019-25 +0.014 | 2025 +0.019
+seuil 2.0 k 4 retr 0.0 : Δ climat toutes années +0.011 | 2019-25 +0.018 | 2025 +0.025
+seuil 2.0 k 4 retr 3.0 : Δ climat toutes années +0.005 | 2019-25 +0.010 | 2025 +0.016
+seuil 2.0 k 6 retr 0.0 : Δ climat toutes années +0.011 | 2019-25 +0.022 | 2025 +0.022
+seuil 2.0 k 6 retr 3.0 : Δ climat toutes années +0.003 | 2019-25 +0.009 | 2025 +0.011
+--- oracle : groupes = types de Joly (impossible en test, borne haute)
+seuil 0.0 retr 0.0 : Δ climat +0.002 | 2019-25 +0.010 | 2025 +0.010
+seuil 0.0 retr 3.0 : Δ climat +0.000 | 2019-25 +0.004 | 2025 +0.003
+seuil 2.0 retr 0.0 : Δ climat +0.011 | 2019-25 +0.020 | 2025 +0.032
+seuil 2.0 retr 3.0 : Δ climat +0.004 | 2019-25 +0.009 | 2025 +0.013
