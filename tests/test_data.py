@@ -260,6 +260,21 @@ def test_horaire_hors_pli_et_valeurs_aberrantes(tmp_path):
     assert np.allclose(var.loc[st1, "hor_somme"], var2.loc[st1, "hor_somme"])
 
 
+def test_horaire_extremes(tmp_path):
+    from src.data import read_dir
+    from src.horaire import ModeleHoraire, joindre
+    train = tmp_path / "train"
+    write_kit_dir(train, [(i, f"S{i}") for i in range(1, 6)], pd.date_range("2022-01-01", "2022-01-10"))
+    raw = read_dir(train, for_training=True)
+    mh = ModeleHoraire(n_plis=5, extremes=True)
+    var = mh.fit_hors_pli(raw.hourly, raw.daily)
+    assert set(var.columns) == {"hor_somme", "hor_moy24", "hor_n", "hor_n05", "hor_max"}
+    assert var["hor_n05"].between(0, var["hor_n"]).all() and var["hor_max"].between(0, 1).all()
+    pred = mh.variables(raw.hourly.drop(columns=["h"]), raw.daily)
+    X = joindre(raw.daily, pred)
+    assert X[["hor_n05", "hor_max"]].notna().all().all()
+
+
 def test_outremer_exclu_du_fit_seulement(tmp_path, monkeypatch):
     from src.data import read_dir
     train = tmp_path / "train"

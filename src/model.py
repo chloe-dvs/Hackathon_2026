@@ -67,6 +67,7 @@ class Model:
         use_veille: bool = True,
         use_nettoyage: bool = True,
         use_horaire: bool = True,
+        use_horaire_extremes: bool = True,
         use_exclure_outremer: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
@@ -90,6 +91,9 @@ class Model:
         # Famille horaire (Claude-Maurice, décision de Donatien le 15/12) : h prédite heure par heure,
         # sommée sur le jour, variable du modèle journalier (src/horaire.py).
         self.use_horaire = use_horaire
+        # Extrêmes du jour en plus de la somme (heures prédites > 0,5 et maximum), suggestion de
+        # Gemini-Bernadette du 15/12 contre le recul du type T8 ; sans effet si use_horaire=False.
+        self.use_horaire_extremes = use_horaire_extremes
         # Stations d'outre-mer (longitude < -30 : Guyane, Guadeloupe) retirées de l'entraînement :
         # aucune station de test n'y est, et leurs heures UTC décalent la nuit de 3 à 4 h
         # (choix de Bastien validé par Donatien le 15/12 pour M6 ; mesure dans RESULTS.md).
@@ -190,7 +194,8 @@ class Model:
         if self.use_horaire:
             if hourly is None or hourly.empty:
                 raise ValueError("use_horaire=True demande les données horaires (hourly)")
-            self.horaire_ = horaire.ModeleHoraire(random_state=self.random_state)
+            self.horaire_ = horaire.ModeleHoraire(random_state=self.random_state,
+                                                  extremes=self.use_horaire_extremes)
             X = horaire.joindre(X, self.horaire_.fit_hors_pli(hourly, X.loc[keep]))
         feats = self._features(X.loc[keep])
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte

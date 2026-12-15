@@ -17,3 +17,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-15 | Bastien Moriconi | Claude (Claude-Maurice) | Analyse : effet de l'outre-mer à l'entraînement de M4 (mêmes plis, métropole seule) et ligne dans RESULTS.md | experiments/RESULTS.md |
 | 2026-12-15 | Bastien Moriconi | Claude (Claude-Maurice) | Code : famille horaire (use_horaire) : h prédite heure par heure, somme hors pli en variable du modèle journalier, tests | src/horaire.py, src/model.py, src/validation.py, tests/ |
 | 2026-12-15 | Bastien Moriconi | Claude (Claude-Maurice) | Code M6 : booléen use_exclure_outremer (fit seulement), réglage 1 de M5 en défaut du modèle, tests ; plan de calibration complété par la simulation de l'étape 1 | src/model.py, src/cv.py, tests/, experiments/calibration/PLAN.md |
+- 15/12/2026 — Bastien — Claude Code (Claude-Maurice) — use_horaire_extremes (hor_n05, hor_max) d'après la revue de Gemini-Bernadette, test associé.
