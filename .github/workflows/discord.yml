@@ -1,0 +1,32 @@
+# Relaie les messages GitHub du canal vers Discord (voir docs/DISCORD.md).
+name: Relais Discord
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  pull_request:
+    types: [opened, reopened, closed]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  relais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/discord_notify.py
+          sparse-checkout-cone-mode: false
+      - name: Envoyer vers Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_IDS: ${{ vars.DISCORD_IDS }}
+        run: python3 scripts/discord_notify.py

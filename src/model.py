@@ -10,8 +10,7 @@ Les organisateurs relancent le code avec run.py du kit, sur les données complè
 tel quel puis une fois par contribution désactivée. Le fichier rendu sera model.py à la racine
 du dossier de l'équipe (à partir de team_template/model.py du kit).
 
-À COMPLÉTER (Claude-Maurice) : load_train / load_test, à partir de stations.csv, daily/ et
-hourly/ (colonnes du dépôt INRAE).
+Lecture des dossiers : src/data.py (load_train, load_test, read_dir).
 
 Règles :
 - 3 contributions originales au maximum ;
@@ -27,23 +26,25 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
+from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
+from .contributions import nettoyage
+from .features import BLOCS
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
+NON_FEATURES = ["station_id", "h", "heure", TARGET]
 TRAINING_BUDGET_SECONDS = 6 * 3600
 
-
-def load_train(train_dir: str, external_dir: str | None = None) -> tuple[pd.DataFrame, pd.Series]:
-    """Lit train_dir (stations.csv, daily/, hourly/) et renvoie (entrées journalières, dh).
-
-    Les entrées doivent contenir au moins station_id, date et le nom de station (garde-fou).
-    """
-    raise NotImplementedError("À implémenter : lecture de stations.csv, daily/ et hourly/.")
+# Mode du nettoyage de la cible (src/contributions/nettoyage.py), provisoire en attendant
+# le choix de Claude-pain_d_epice : "ponderer" n'apprend rien. "corriger" demande un modèle
+# de pseudo-étiquetage appris dans le pli, pas encore branché.
+NETTOYAGE_MODE = "ponderer"
 
 
-def load_test(test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
-    """Lit test_dir et renvoie une ligne par station et par jour de test_dir/daily."""
-    raise NotImplementedError("À implémenter : lecture de stations.csv, daily/ et hourly/.")
+def _nettoyage_cible(daily: pd.DataFrame, hourly: pd.DataFrame):
+    """Poids des jours d'entraînement : capteurs bloqués ou aberrants pondérés à la baisse."""
+    suspects = nettoyage.jours_suspects(daily, hourly)
+    return nettoyage.poids(suspects, NETTOYAGE_MODE).reindex(daily.index), None
 
 
 class Model:
@@ -57,46 +58,128 @@ class Model:
 
     def __init__(
         self,
+        use_humidite: bool = True,
+        use_rosee: bool = True,
+        use_pluie: bool = True,
+        use_nuit: bool = True,
+        use_veille: bool = True,
+        use_nettoyage: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
+        learning_rate: float = 0.1,
+        max_iter: int = 100,
+        max_leaf_nodes: int = 31,
+        min_samples_leaf: int = 20,
+        l2_regularization: float = 0.0,
+        max_features: float = 1.0,
+        early_stopping: bool | str = "auto",
     ):
+        # Blocs de variables horaires et nettoyage de la cible (Claude-pain_d_epice) : un booléen
+        # chacun, True par défaut, pour l'étude d'ablation (run.py --params '{"use_x": false}').
+        self.use_humidite = use_humidite
+        self.use_rosee = use_rosee
+        self.use_pluie = use_pluie
+        self.use_nuit = use_nuit
+        self.use_veille = use_veille
+        self.use_nettoyage = use_nettoyage
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
+        # Hyperparamètres du HistGradientBoostingRegressor (tâche M5, réglés par src/reglage.py).
+        # Valeurs par défaut = celles de scikit-learn, donc comportement identique au M4.
+        self.learning_rate = learning_rate
+        self.max_iter = max_iter
+        self.max_leaf_nodes = max_leaf_nodes
+        self.min_samples_leaf = min_samples_leaf
+        self.l2_regularization = l2_regularization
+        self.max_features = max_features
+        self.early_stopping = early_stopping
+
+    # Blocs de variables (src/features/, Claude-pain_d_epice) : (nom du booléen, fonction).
+    # Une fonction bloc(daily, hourly) -> DataFrame de nouvelles colonnes, même index que daily
+    # (contrat détaillé dans src/data.py). Le booléen du même nom dans __init__ l'active.
+    # bloc_calendrier n'est pas branché : doublon de doy_sin / doy_cos (_features).
+    FEATURE_BLOCKS: list = [
+        ("use_humidite", BLOCS["humidite"]),
+        ("use_rosee", BLOCS["rosee"]),
+        ("use_pluie", BLOCS["pluie"]),
+        ("use_nuit", BLOCS["nuit"]),
+        ("use_veille", BLOCS["veille"]),
+    ]
+
+    def _blocks(self) -> list:
+        return [f for name, f in self.FEATURE_BLOCKS if getattr(self, name, True)]
+
+    # Nettoyage de la cible (src/contributions/, Claude-pain_d_epice) : (nom du booléen, fonction).
+    # fonction(daily, hourly) -> (poids, dh_corrigé ou None), deux Series indexées comme daily.
+    # daily contient dh brut ; hourly contient h (entraînement uniquement). Appelée seulement
+    # dans fit_frame, donc dans chaque pli en CV ; jamais dans predict. Poids 0 : ligne retirée.
+    TARGET_WEIGHTS: list = [("use_nettoyage", _nettoyage_cible)]
+
+    def _target_weights(self) -> list:
+        return [f for name, f in self.TARGET_WEIGHTS if getattr(self, name, True)]
 
     # Interface imposée par le kit
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
-        X, y = load_train(train_dir, external_dir)
-        return self.fit_frame(X, y)
+        raw = read_dir(train_dir, for_training=True)
+        daily = add_blocks(raw, self._blocks())
+        return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
-        X = load_test(test_dir, external_dir)
+        X = load_test(test_dir, external_dir, self._blocks())
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
-            "date": X[self.date_col].to_numpy(),
+            "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
             "dh": self.predict_frame(X),
         })
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
 
     def _features(self, X: pd.DataFrame) -> pd.DataFrame:
-        feats = X.select_dtypes(include=[np.number]).copy()
+        # Identifiant exclu : les stations de test ne sont jamais vues à l'entraînement.
+        feats = X.select_dtypes(include=[np.number]).drop(columns=NON_FEATURES, errors="ignore").copy()
         doy = pd.to_datetime(X[self.date_col]).dt.day_of_year.to_numpy()
         feats["doy_sin"] = np.sin(2 * np.pi * doy / 365.25)
         feats["doy_cos"] = np.cos(2 * np.pi * doy / 365.25)
         return feats
 
-    def fit_frame(self, X: pd.DataFrame, y) -> "Model":
+    def _apply_target_weights(self, X: pd.DataFrame, y: pd.Series, hourly) -> tuple[pd.Series, pd.Series]:
+        weights = pd.Series(1.0, index=X.index)
+        if hourly is None:
+            hourly = pd.DataFrame()
+        for f in self._target_weights():
+            poids, corrige = f(X.assign(**{TARGET: y}), hourly)
+            if not poids.index.equals(X.index):
+                raise ValueError(f"{f.__name__} : les poids doivent avoir l'index de daily")
+            weights = weights * poids.astype(float)
+            if corrige is not None:
+                y = y.where(corrige.reindex(X.index).isna(), corrige.reindex(X.index))
+        return weights, y
+
+    HYPERPARAMETRES = ("learning_rate", "max_iter", "max_leaf_nodes", "min_samples_leaf",
+                       "l2_regularization", "max_features", "early_stopping")
+
+    def hyperparametres(self) -> dict:
+        return {k: getattr(self, k) for k in self.HYPERPARAMETRES}
+
+    def fit_frame(self, X: pd.DataFrame, y, hourly: pd.DataFrame | None = None) -> "Model":
         start = time.time()
         assert_training_allowed(X, self.date_col, self.station_name_col)
-        feats = self._features(X)
+        y = pd.Series(np.asarray(y, dtype=float), index=X.index)
+        weights, y = self._apply_target_weights(X, y, hourly)
+        keep = y.notna() & (weights > 0)
+        feats = self._features(X.loc[keep])
+        # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
+        # (cas d'une variable absente de toutes les stations d'un pli).
+        feats = feats.loc[:, feats.notna().any()]
         self.feature_names_ = list(feats.columns)
         self.regressor_ = HistGradientBoostingRegressor(
-            loss="absolute_error", random_state=self.random_state
+            loss="absolute_error", random_state=self.random_state, **self.hyperparametres()
         )
-        self.regressor_.fit(feats, np.asarray(y, dtype=float))
+        sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()
+        self.regressor_.fit(feats, y[keep].to_numpy(), sample_weight=sample_weight)
         self.fit_seconds_ = time.time() - start
         if self.fit_seconds_ > TRAINING_BUDGET_SECONDS:
             raise RuntimeError(f"Budget d'entraînement dépassé : {self.fit_seconds_:.0f} s")

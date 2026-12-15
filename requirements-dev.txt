@@ -1,0 +1,4 @@
+# Outils de l'équipe, hors rendu.
+-r requirements.txt
+pytest
+kagglehub

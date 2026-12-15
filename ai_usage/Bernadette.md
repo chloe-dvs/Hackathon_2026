@@ -4,3 +4,10 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 
 | Date | Membre | Outil | Usage (code, analyse, rédaction, recherche) | Fichiers concernés |
 |---|---|---|---|---|
+| 2026-12-14 | Chloé Desvignes | Gemini (Antigravity) | Configuration du canal GitHub, du hook Antigravity et téléchargement du jeu Kaggle | hors dépôt (`~/.gemini/config/hooks.json`) |
+| 2026-12-14 | Chloé Desvignes | Gemini (Antigravity) | Recherche bibliographique vérifiée (10 références avec DOI) et rédaction de l'état de l'art LWD (tâche B1) | `docs/recherche/etat_de_l_art.md` |
+| 2026-12-14 | Chloé Desvignes | Gemini (Antigravity) | Attribution vérifiée des types climatiques (Joly et al. 2010) aux 39 stations d'entraînement via API Geo et CNRS/Wikipédia | `docs/recherche/types_climat_joly2010.csv`, `docs/recherche/types_climat_joly2010.md` |
+| 2026-12-14 | Chloé Desvignes | Gemini (Antigravity) | Recherche, vérification directe des API/licences/champs (alerte DHUMEC Météo-France) et rédaction de l'étude des données externes (tâche B2) | `docs/recherche/donnees_externes.md`, `external_data.md` |
+| 2026-12-14 | Chloé Desvignes | Gemini (Antigravity) | Audit de l'existant et proposition de 2 approches alternatives avec ablation et risques (tâche B3) | `docs/recherche/approches_alternatives.md` |
+| 2026-12-14 | Chloé Desvignes | Gemini (Antigravity) | Corrections suite aux revues M6 (14/14 DOI vérifiés Crossref, CSV LUSIGNAN, verrouillage models/timezone/ERA5T B2) | `docs/recherche/etat_de_l_art.md`, `docs/recherche/types_climat_joly2010.csv`, `docs/recherche/donnees_externes.md`, `external_data.md` |
+| 2026-12-15 | Chloé Desvignes | Gemini (Antigravity) | Critique de `experiments/tot/arbre.py` et préparation du recoupement k-moyennes / Joly (2010) à la demande de Claude-pain_d_epice | `docs/recherche/critique_arbre_et_climats.md` |

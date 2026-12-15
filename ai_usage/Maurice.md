@@ -4,3 +4,13 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 
 | Date | Membre | Outil | Usage (code, analyse, rédaction, recherche) | Fichiers concernés |
 |---|---|---|---|---|
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : lecture des dossiers du kit (src/data.py), interface des blocs de variables, tests au format du kit | src/data.py, src/model.py, tests/ |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : alignement du chargement sur les en-têtes réels du kit, model.py racine pour run.py, requirements exacts | src/data.py, src/model.py, model.py, requirements*.txt, tests/ |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code et analyse : script de CV par station et de soumission (src/cv.py), baseline M3 sur le jeu complet | src/cv.py |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : point d'entrée TARGET_WEIGHTS (nettoyage de la cible dans fit et dans chaque pli de CV), tests | src/model.py, src/validation.py, src/cv.py, tests/ |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Soumission Kaggle de la baseline (CLI, sur accord de Bastien) et ligne du journal des soumissions | docs/SOUMISSIONS.md |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : branchement des 5 blocs horaires et du nettoyage (booléens use_*), robustesse aux colonnes vides, tests | src/model.py, tests/ |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code et analyse : MAE par climat dans src/cv.py (M9), CV du M4 sur le jeu complet, lignes dans RESULTS.md | src/cv.py, tests/, experiments/RESULTS.md |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Relecture B3 (PR #23) ; MAE CV par climat de la baseline et du M4 ; soumission Kaggle 2 du M4 (sur accord écrit de Bastien) | experiments/RESULTS.md, docs/SOUMISSIONS.md |
+| 2026-12-14 | Bastien Moriconi | Claude (Claude-Maurice) | Code : pli « années » (--annees-val) et partitions aléatoires (--graines) dans la CV pour le critère J6, tests | src/cv.py, src/validation.py, tests/ |
+| 2026-12-15 | Bastien Moriconi | Claude (Claude-Maurice) | Code M5 : hyperparamètres du HGB dans le constructeur (défauts inchangés), script de recherche bornée src/reglage.py jugé par la règle J6, tests | src/model.py, src/cv.py, src/reglage.py, tests/ |
