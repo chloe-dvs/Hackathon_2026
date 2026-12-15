@@ -13,7 +13,7 @@ mode="porte" donne la variante simple : 0 si p < 0,5, sinon la médiane de dh sa
 
 Même interface que le régresseur de Model (constructeur avec loss, random_state et les
 hyperparamètres du HGB ; fit(X, y, sample_weight) ; predict(X)), pour être branché derrière un
-booléen use_deux_temps. Mesure : experiments/ablation/deux_temps.py.
+booléen use_deux_etages de Model. Mesure : experiments/ablation/deux_temps.py.
 """
 
 from __future__ import annotations

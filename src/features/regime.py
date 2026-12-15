@@ -10,6 +10,13 @@ docs/recherche/residus_m6_et_rupture_continue.md) :
 Les deux variables (`regime_post2018` et `regime_part_reseau`) se calculent depuis la seule date,
 de façon globale au réseau (jamais de date propre à une station) : rien n'est appris, aucune donnée
 de test n'est lue, et les deux valent 1,0 pour les années de test 2024 et 2026.
+
+Origine des jalons de `regime_part_reseau` : ils ont été mesurés une fois, hors de `fit`, sur la
+cible des seules stations et années d'entraînement (analyse de Bernadette citée plus haut), puis
+écrits en dur comme des constantes, au même titre qu'un hyperparamètre : `fit` ne les réapprend
+pas, et ils ne changent pas si le code est relancé sur d'autres données d'entraînement. Le plateau
+à 1,0 après 2020, donc en 2024 et 2026, est une hypothèse (régime des capteurs inchangé depuis), non
+une mesure sur les années de test. Ce choix est à déclarer dans le rapport.
 """
 
 from __future__ import annotations

@@ -18,6 +18,11 @@ permissions:
 
 jobs:
   relais:
+    # Dépôt public : seuls les messages des membres du dépôt sont relayés (pas de spam extérieur).
+    if: >-
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+      github.event.comment.author_association || github.event.review.author_association ||
+      github.event.pull_request.author_association || github.event.issue.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
