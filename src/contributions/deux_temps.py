@@ -55,6 +55,15 @@ class DeuxTemps:
             self.regresseurs_.append(reg.fit(Xp, y[positif], sample_weight=wp))
         return self
 
+    def get_params(self, deep: bool = True) -> dict:
+        return {"loss": self.loss, "random_state": self.random_state, "mode": self.mode,
+                "quantiles": self.quantiles, **self.hyper}
+
+    @property
+    def n_iter_(self) -> int:
+        """Itérations du régresseur médian (le dernier entraîné), comme HistGradientBoostingRegressor."""
+        return self.regresseurs_[-1].n_iter_
+
     def proba_positive(self, X) -> np.ndarray:
         return self.classifieur_.predict_proba(X)[:, 1]
 

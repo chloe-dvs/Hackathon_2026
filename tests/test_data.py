@@ -286,9 +286,9 @@ def test_outremer_exclu_du_fit_seulement(tmp_path, monkeypatch):
     fit_orig = HistGradientBoostingRegressor.fit
     monkeypatch.setattr(HistGradientBoostingRegressor, "fit",
                         lambda self, X, y, **kw: vus.append(len(X)) or fit_orig(self, X, y, **kw))
-    Model(use_horaire=False).fit(str(train))
+    Model(use_horaire=False, use_deux_etages=False).fit(str(train))
     monkeypatch.setattr("src.model.OUTREMER_MAX_LONGITUDE", -1e9)   # seuil neutralisé
-    Model(use_horaire=False).fit(str(train))
+    Model(use_horaire=False, use_deux_etages=False).fit(str(train))
     monkeypatch.setattr("src.model.OUTREMER_MAX_LONGITUDE", -30.0)
     assert vus == [30, 40]                             # 3 stations x 10 jours, puis 4 x 10
     raw = read_dir(train, for_training=False)
