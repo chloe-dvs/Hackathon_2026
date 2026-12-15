@@ -9,5 +9,6 @@ Fait vérifié sur train/ (14/12) : dh = somme des h horaires de même date_j, h
 """
 
 from .horaires import BLOCS, PENSEES
+from .physique import BLOCS_PHYSIQUES
 
-__all__ = ["BLOCS", "PENSEES"]
+__all__ = ["BLOCS", "BLOCS_PHYSIQUES", "PENSEES"]
