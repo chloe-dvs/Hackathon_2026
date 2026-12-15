@@ -67,6 +67,7 @@ def preparer(train_dir: str, params: dict, sans_outremer: bool = False) -> tuple
 def evaluer(df: pd.DataFrame, hourly: pd.DataFrame, params: dict, n_splits: int = 5,
             annees_val: list[int] | None = None, graine: int | None = None) -> dict:
     """CV par station de Model(**params) sur un df déjà préparé (MAE globale, par station, par climat)."""
+    t0 = time.time()
     res = station_cv(df, lambda: Model(**params), target_col="dh", date_col="date",
                      station_col="station_id", station_name_col="station_name", n_splits=n_splits,
                      hourly=hourly, annees_val=annees_val, graine=graine)
@@ -77,6 +78,7 @@ def evaluer(df: pd.DataFrame, hourly: pd.DataFrame, params: dict, n_splits: int 
     res.update(mae_par_climat(df["station_id"], err))
     res["n_rows"], res["n_stations"] = len(df), int(df["station_id"].nunique())
     res["annees_val"], res["graine"] = annees_val, graine
+    res["secondes_cv"] = round(time.time() - t0, 1)   # fit + predict des n_splits plis
     del res["oof"]
     return res
 
