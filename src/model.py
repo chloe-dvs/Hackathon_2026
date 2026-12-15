@@ -29,7 +29,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
 from . import horaire
 from .contributions import nettoyage
-from .features import BLOCS, BLOCS_PHYSIQUES
+from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
@@ -68,6 +68,7 @@ class Model:
         use_nettoyage: bool = True,
         use_horaire: bool = True,
         use_penman: bool = True,
+        use_regime_capteur: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -94,6 +95,9 @@ class Model:
         # Réservoir foliaire Penman-Monteith (src/features/physique.py, formules de Gemini-Bernadette) :
         # pluie et rosée le remplissent, l'évaporation le vide, heure par heure. Aucun paramètre appris.
         self.use_penman = use_penman
+        # Indicateur de régime des capteurs (année >= 2018, src/features/regime.py, diagnostic de
+        # Gemini-Bernadette, PR #40) : dans le modèle journalier et dans le modèle horaire.
+        self.use_regime_capteur = use_regime_capteur
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -120,6 +124,7 @@ class Model:
         ("use_nuit", BLOCS["nuit"]),
         ("use_veille", BLOCS["veille"]),
         ("use_penman", BLOCS_PHYSIQUES["penman"]),
+        ("use_regime_capteur", bloc_regime),
     ]
 
     def _blocks(self) -> list:
@@ -194,7 +199,8 @@ class Model:
         if self.use_horaire:
             if hourly is None or hourly.empty:
                 raise ValueError("use_horaire=True demande les données horaires (hourly)")
-            self.horaire_ = horaire.ModeleHoraire(random_state=self.random_state)
+            self.horaire_ = horaire.ModeleHoraire(random_state=self.random_state,
+                                                 regime=self.use_regime_capteur)
             X = horaire.joindre(X, self.horaire_.fit_hors_pli(hourly, X.loc[keep]))
         feats = self._features(X.loc[keep])
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
