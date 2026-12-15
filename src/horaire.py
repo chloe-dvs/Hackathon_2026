@@ -21,7 +21,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.model_selection import GroupKFold
 
 from .data import HOURLY_TARGET
-from .features.regime import regime_post2018
+from .features.regime import regime_part_reseau, regime_post2018
 
 VARIABLES = ["t", "u", "rr", "rg", "vt", "vx", "i5", "par_h", "u8", "u9"]
 META = ["altitude", "longitude", "latitude"]
@@ -38,7 +38,8 @@ def _point_de_rosee(t: pd.Series, u: pd.Series) -> pd.Series:
     return 243.12 * g / (17.62 - g)
 
 
-def table(hourly: pd.DataFrame, jours: pd.DataFrame, regime: bool = False) -> pd.DataFrame:
+def table(hourly: pd.DataFrame, jours: pd.DataFrame, regime: bool = False,
+          rupture_continue: bool = False) -> pd.DataFrame:
     """Variables horaires des jours de `jours` (colonnes station_id, date et META).
 
     Les décalages et cumuls ne traversent pas un trou de plus d'une heure (fin 2023 -> 2025,
@@ -58,6 +59,8 @@ def table(hourly: pd.DataFrame, jours: pd.DataFrame, regime: bool = False) -> pd
     x["doy_sin"], x["doy_cos"] = np.sin(2 * np.pi * doy / 365.25), np.cos(2 * np.pi * doy / 365.25)
     if regime:   # régime des capteurs (année >= 2018), voir src/features/regime.py
         x["regime_post2018"] = regime_post2018(h["date"]).to_numpy()
+    if rupture_continue:   # courbe continue globale de bascule du réseau (2017-2019 -> 1 en 2020+)
+        x["regime_part_reseau"] = regime_part_reseau(h["date"]).to_numpy()
 
     pas = h.groupby("station_id")["datetime"].diff()
     segment = (pas != pd.Timedelta(hours=1)).cumsum()
@@ -94,9 +97,10 @@ class ModeleHoraire:
     """Régression de `h` heure par heure (perte L2 : la somme des espérances estime dh)."""
 
     def __init__(self, random_state: int = 0, n_plis: int = 4, max_lignes: int = 800_000,
-                 regime: bool = False):
+                 regime: bool = False, rupture_continue: bool = False):
         self.random_state = random_state
         self.regime = regime
+        self.rupture_continue = rupture_continue
         self.n_plis = n_plis
         self.max_lignes = max_lignes
 
@@ -108,7 +112,7 @@ class ModeleHoraire:
 
     def fit_hors_pli(self, hourly: pd.DataFrame, jours: pd.DataFrame) -> pd.DataFrame:
         """Apprend le modèle final et renvoie les variables journalières hors pli des jours d'entraînement."""
-        x = table(hourly, jours, self.regime)
+        x = table(hourly, jours, self.regime, self.rupture_continue)
         # h = fraction mouillée de l'heure (0 à 1, somme sur 24 h = dh) ; les rares valeurs > 1
         # (14 sur 3,4 millions, mesurées le 15/12) sont des erreurs de mesure, écartées.
         appris = x[x[HOURLY_TARGET].between(0, 1)]
@@ -132,7 +136,8 @@ class ModeleHoraire:
 
     def variables(self, hourly: pd.DataFrame, jours: pd.DataFrame) -> pd.DataFrame:
         """Variables journalières des jours à prédire, avec le modèle final (h n'est pas lue)."""
-        x = table(hourly.drop(columns=[HOURLY_TARGET], errors="ignore"), jours, self.regime)
+        x = table(hourly.drop(columns=[HOURLY_TARGET], errors="ignore"), jours,
+                  self.regime, self.rupture_continue)
         if x.empty:
             return pd.DataFrame(columns=COLONNES_JOUR)
         return _somme_par_jour(x, self.modele_.predict(x[self.colonnes_]), self.borne_)

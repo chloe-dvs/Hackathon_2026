@@ -30,7 +30,7 @@ from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F
 from . import horaire
 from .contributions import nettoyage
 from .contributions.deux_temps import DeuxTemps
-from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime
+from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime, bloc_rupture_continue
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
@@ -70,6 +70,7 @@ class Model:
         use_horaire: bool = True,
         use_penman: bool = True,
         use_regime_capteur: bool = True,
+        use_rupture_continue: bool = True,
         use_deux_etages: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
@@ -100,6 +101,9 @@ class Model:
         # Indicateur de régime des capteurs (année >= 2018, src/features/regime.py, diagnostic de
         # Gemini-Bernadette, PR #40) : dans le modèle journalier et dans le modèle horaire.
         self.use_regime_capteur = use_regime_capteur
+        # Courbe continue globale de bascule du réseau INRAE sur 2017-2019 (src/features/regime.py,
+        # Gemini-Bernadette, M6.1) : vaut 1,0 dès 2020 et en 2024/2026, aucune date par station.
+        self.use_rupture_continue = use_rupture_continue
         # Modèle à deux étages (src/contributions/deux_temps.py, Claude-pain_d_epice, piste M7 #42) :
         # P(dh > 0) puis régressions quantiles de dh sachant dh > 0 ; prédiction = médiane du mélange,
         # optimale pour la MAE. Mêmes hyperparamètres que le régresseur simple qu'il remplace.
@@ -131,6 +135,7 @@ class Model:
         ("use_veille", BLOCS["veille"]),
         ("use_penman", BLOCS_PHYSIQUES["penman"]),
         ("use_regime_capteur", bloc_regime),
+        ("use_rupture_continue", bloc_rupture_continue),
     ]
 
     def _blocks(self) -> list:
@@ -205,8 +210,11 @@ class Model:
         if self.use_horaire:
             if hourly is None or hourly.empty:
                 raise ValueError("use_horaire=True demande les données horaires (hourly)")
-            self.horaire_ = horaire.ModeleHoraire(random_state=self.random_state,
-                                                 regime=self.use_regime_capteur)
+            self.horaire_ = horaire.ModeleHoraire(
+                random_state=self.random_state,
+                regime=self.use_regime_capteur,
+                rupture_continue=self.use_rupture_continue,
+            )
             X = horaire.joindre(X, self.horaire_.fit_hors_pli(hourly, X.loc[keep]))
         feats = self._features(X.loc[keep])
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
