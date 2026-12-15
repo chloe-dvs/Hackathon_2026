@@ -25,10 +25,9 @@ import numpy as np
 import pandas as pd
 
 from .data import TARGET, add_blocks, read_dir
-from .model import Model
+from .model import OUTREMER_MAX_LONGITUDE, Model  # Guyane et Guadeloupe : longitude < -30
 from .validation import station_cv
 
-OUTREMER_MAX_LONGITUDE = -30.0  # Guyane et Guadeloupe : longitude < -30
 # Typologie climatique (Joly et al. 2010) des stations d'entraînement, par Gemini-Bernadette
 # (PR #15). Validation seulement : jamais utilisée comme variable du modèle.
 CLIMATS_CSV = Path(__file__).resolve().parents[1] / "docs" / "recherche" / "types_climat_joly2010.csv"

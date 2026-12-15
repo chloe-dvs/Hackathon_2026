@@ -166,10 +166,9 @@ def test_hyperparametres_transmis_au_regresseur(kit):
     assert (p["learning_rate"], p["max_iter"], p["max_leaf_nodes"], p["min_samples_leaf"],
             p["l2_regularization"], p["max_features"], p["early_stopping"]) == (0.05, 7, 15, 5, 1.0, 0.5, False)
     assert m.regressor_.n_iter_ == 7
-    defaut = Model().hyperparametres()                 # défauts = scikit-learn = M4 inchangé
-    from sklearn.ensemble import HistGradientBoostingRegressor
-    ref = HistGradientBoostingRegressor().get_params()
-    assert all(defaut[k] == ref[k] for k in defaut)
+    assert Model().hyperparametres() == dict(          # défauts = réglage 1 de M5
+        learning_rate=0.05, max_iter=400, max_leaf_nodes=127, min_samples_leaf=200,
+        l2_regularization=1.0, max_features=0.7, early_stopping=False)
 
 
 def test_reglage_tirages_et_jugement():
@@ -259,3 +258,23 @@ def test_horaire_hors_pli_et_valeurs_aberrantes(tmp_path):
     var2 = ModeleHoraire(n_plis=5).fit_hors_pli(h2, raw.daily)
     st1 = var.index.get_level_values("station_id") == 1
     assert np.allclose(var.loc[st1, "hor_somme"], var2.loc[st1, "hor_somme"])
+
+
+def test_outremer_exclu_du_fit_seulement(tmp_path, monkeypatch):
+    from src.data import read_dir
+    train = tmp_path / "train"
+    write_kit_dir(train, [(i, f"S{i}") for i in range(1, 5)], pd.date_range("2022-01-01", "2022-01-10"))
+    s = pd.read_csv(train / "stations.csv"); s.loc[s.station_id == 4, "longitude"] = -61.0
+    s.to_csv(train / "stations.csv", index=False)
+    vus = []
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    fit_orig = HistGradientBoostingRegressor.fit
+    monkeypatch.setattr(HistGradientBoostingRegressor, "fit",
+                        lambda self, X, y, **kw: vus.append(len(X)) or fit_orig(self, X, y, **kw))
+    Model(use_horaire=False).fit(str(train))
+    Model(use_horaire=False, use_exclure_outremer=False).fit(str(train))
+    assert vus == [30, 40]                             # 3 stations x 10 jours, puis 4 x 10
+    raw = read_dir(train, for_training=False)
+    m = Model(use_horaire=False).fit(str(train))
+    pred = m.predict(str(train))
+    assert len(pred) == 40 and pred["dh"].notna().all()   # l'outre-mer reste prédit

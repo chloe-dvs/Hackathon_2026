@@ -33,6 +33,7 @@ from .features import BLOCS
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
+OUTREMER_MAX_LONGITUDE = -30.0  # Guyane et Guadeloupe : longitude < -30
 NON_FEATURES = ["station_id", "h", "heure", TARGET]
 TRAINING_BUDGET_SECONDS = 6 * 3600
 
@@ -66,16 +67,17 @@ class Model:
         use_veille: bool = True,
         use_nettoyage: bool = True,
         use_horaire: bool = True,
+        use_exclure_outremer: bool = True,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
-        learning_rate: float = 0.1,
-        max_iter: int = 100,
-        max_leaf_nodes: int = 31,
-        min_samples_leaf: int = 20,
-        l2_regularization: float = 0.0,
-        max_features: float = 1.0,
-        early_stopping: bool | str = "auto",
+        learning_rate: float = 0.05,
+        max_iter: int = 400,
+        max_leaf_nodes: int = 127,
+        min_samples_leaf: int = 200,
+        l2_regularization: float = 1.0,
+        max_features: float = 0.7,
+        early_stopping: bool | str = False,
     ):
         # Blocs de variables horaires et nettoyage de la cible (Claude-pain_d_epice) : un booléen
         # chacun, True par défaut, pour l'étude d'ablation (run.py --params '{"use_x": false}').
@@ -88,11 +90,17 @@ class Model:
         # Famille horaire (Claude-Maurice, décision de Donatien le 15/12) : h prédite heure par heure,
         # sommée sur le jour, variable du modèle journalier (src/horaire.py).
         self.use_horaire = use_horaire
+        # Stations d'outre-mer (longitude < -30 : Guyane, Guadeloupe) retirées de l'entraînement :
+        # aucune station de test n'y est, et leurs heures UTC décalent la nuit de 3 à 4 h
+        # (choix de Bastien validé par Donatien le 15/12 pour M6 ; mesure dans RESULTS.md).
+        self.use_exclure_outremer = use_exclure_outremer
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
-        # Hyperparamètres du HistGradientBoostingRegressor (tâche M5, réglés par src/reglage.py).
-        # Valeurs par défaut = celles de scikit-learn, donc comportement identique au M4.
+        # Hyperparamètres du HistGradientBoostingRegressor : réglage 1 de M5 (src/reglage.py, lancé
+        # par Antoine le 15/12, retenu par Donatien) : CV par climat 3,247 h contre 3,307 h avec les
+        # défauts de scikit-learn (lr 0,1, 100 itérations, 31 feuilles, 20 par feuille, l2 0,
+        # max_features 1, early_stopping "auto"), graines −0,056 à −0,069 h, pli 2025 −0,036 h.
         self.learning_rate = learning_rate
         self.max_iter = max_iter
         self.max_leaf_nodes = max_leaf_nodes
@@ -176,6 +184,8 @@ class Model:
         y = pd.Series(np.asarray(y, dtype=float), index=X.index)
         weights, y = self._apply_target_weights(X, y, hourly)
         keep = y.notna() & (weights > 0)
+        if self.use_exclure_outremer and "longitude" in X.columns:
+            keep &= ~(pd.to_numeric(X["longitude"], errors="coerce") < OUTREMER_MAX_LONGITUDE)
         self.horaire_ = None
         if self.use_horaire:
             if hourly is None or hourly.empty:

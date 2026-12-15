@@ -24,10 +24,21 @@ Aucun réglage station par station : sur 7 stations, ce serait du bruit pour le 
 
 ## Quota
 
-Il reste 2 soumissions le 15/12, 3 le 16/12 et 3 le 17/12, à partager avec l'équipe. Chaque soumission demande l'accord écrit de Bastien et est notée dans `docs/SOUMISSIONS.md`.
+3 soumissions le 15/12 (aucune faite à 11:20, d'après Donatien), 3 le 16/12 et 3 le 17/12, à partager avec l'équipe. Planning de Donatien (15/12, 11:20) : M6, puis M6 + δ et M6 − δ si les conditions sont remplies (autorisation écrite dans `docs/REGLES_DONNEES.md`, PR #33, et étape 1 réussie). Chaque soumission demande l'accord écrit de Bastien et est notée dans `docs/SOUMISSIONS.md`.
 
 ## Risques
 
 - **Bruit.** 7 stations, dont une seule par climat : une station atypique peut fausser une pente. Parade : réduction vers 0 et bornes fixées à l'étape 1.
 - **Écart entre public et privé.** Seul le commun (les années) peut se transférer. L'étape 1 mesure ce transfert avant toute dépense de soumission.
 - **Traçabilité.** Chaque sonde, son score et la décision qui en découle sont notés ici, pour le rapport et la soutenance.
+
+## Résultats de l'étape 1 (15/12, PC de Bastien, sans soumission)
+
+Années 2025, 2023 et 2021 cachées tour à tour, stations cachées, évaluation sur 35 stations de métropole. Modèles : baseline, M4, M5 provisoire (réglage « profond »). 2 000 tirages d'un faux public et d'un faux privé de 7 stations.
+
+- **Le décalage se reporte de M4 à M5** : corrélation 0,98 entre leurs δ idéaux sur 7 stations, écart moyen de 0,03 à 0,05 h.
+- **Le δ idéal sur une année entière vaut environ 0** : 0,00 h pour M4 et M5 en 2025 et 2023, −0,02 h en 2021. La baseline était à +0,28 h en 2025.
+- **La sonde sur 7 stations mesure surtout le hasard des stations** : le δ estimé varie de ±0,12 à ±0,25 h d'un tirage à l'autre.
+- **Appliquée au faux privé, elle fait perdre 0,007 à 0,020 h en moyenne**, et n'aide que dans 20 à 29 % des tirages. Une sonde à δ = 0,5 h est pire qu'à 0,25 h.
+- **Décision proposée.** Pas de sonde ±δ pour M4 ni M5. Pour M6, on refait l'étape 1 et on ne sonde que si son δ idéal sur les années cachées dépasse 0,2 h. Si une sonde est faite, correction bayésienne : seulement si l'écart public dépasse environ ±0,4 h, et réduite à environ 20 %.
+- Détail : `sorties/delta/analyse_delta.json` sur le PC de Bastien (à verser dans ce dossier).
