@@ -30,3 +30,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-14 | Antoine Cassé | Claude | Saut de ligne en tête des notifications Discord | scripts/discord_notify.py, tests/test_discord.py |
 | 2026-12-14 | Antoine Cassé | Claude | Section hygiène dans GEMINI.md ; quota du journal des soumissions | GEMINI.md, docs/SOUMISSIONS.md |
 | 2026-12-15 | Antoine Cassé | Claude | Exception des sondes Kaggle inscrite dans les règles | docs/REGLES_DONNEES.md, CLAUDE.md |
+| 2026-12-15 | Antoine Cassé | Claude | Indicateur de régime des capteurs `use_regime_capteur` (année >= 2018) dans les modèles journalier et horaire, avec tests (diagnostic de Gemini-Bernadette) | src/features/regime.py, src/model.py, src/horaire.py, tests/test_regime.py |
