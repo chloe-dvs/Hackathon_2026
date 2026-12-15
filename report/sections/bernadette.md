@@ -13,7 +13,7 @@ Quatre familles de méthodes publiées ont guidé notre architecture :
 1. **Seuils empiriques (HR / DPD)** : le comptage d'heures `HR ≥ 90 %` (Sentelhas et al., 2008) ou l'écart au point de rosée $\text{DPD} = T - T_d$ avec hystérésis (Gillespie et al., 1993) fournit un plancher robuste (notre référence J3 : MAE = 4,052 h), mais biaisé selon le climat et aveugle au séchage (Bregaglio et al., 2011).
 2. **Arbres de décision et logique floue** : CART/SLD sur `(T, HR, DPD, vent)` ajusté au couvert (Gleason et al., 1994 ; Kim et al., 2002) et transitions continues floues (Kim et al., 2004), que nos modèles d'arbres sur variables horaires continues généralisent.
 3. **Bilan d'énergie physique** : Pedro Jr. & Gillespie (1981) et Sentelhas et al. (2006) modélisent condensation ($\lambda E < 0$) et évaporation ($\lambda E > 0$) via le bilan radiatif net $R_n$. Alors que ces modèles peinent sur stations standards faute de nébulosité nocturne (Bregaglio et al., 2011), le réseau INRAE mesure **l'indice actinothermique horaire `i5`** (+50 cm au-dessus du sol, < 0,7 % de manquants en métropole). L'écart `t - i5` estime directement le refroidissement radiatif nocturne et alimente notre réservoir foliaire horaire sans paramètre appris (`use_penman`, après audit des unités `vt` en km/h et `rg` en $\text{J/cm}^2\text{/h}$), réduisant la MAE CV par climat de **−0,083 h** (7/7 types, −0,073 h sur 2025).
-4. **Apprentissage automatique et supervision horaire** : le ML sur données horaires bat les seuils simples de > 2 h (Francl & Panigrahi, 1997 ; Asadi & Tian, 2021 : 2,8 h sur ERA5 ; Alsafadi & Alatrach, 2024 : 1,8 h sur station, 2,0 h sur ERA5), et la cible horaire `h` disponible en entraînement fonde notre empilement horaire (`use_horaire`).
+4. **Apprentissage automatique et supervision horaire** : le ML sur données horaires bat les seuils simples de > 2 h (Francl & Panigrahi, 1997 ; Asadi & Tian, 2021 : 2,8 h sur ERA5 ; Alsafadi et al., 2024 : 1,8 h sur station, 2,0 h sur ERA5), et la cible horaire `h` disponible en entraînement fonde notre empilement horaire (`use_horaire`).
 
 *Typologie de validation* : les 39 stations d'entraînement ont été associées aux classes climatiques de Joly et al. (2010) **uniquement pour la validation locale** (30 stations certaines sur 7 classes, 4 incertaines, 5 hors typologie : Corse et outre-mer), reproduisant l'équipondération par climat de Kaggle sans jamais entrer dans `fit`.
 
@@ -37,7 +37,7 @@ Sept sources publiques (2015–2026) ont été auditées en direct selon les rè
 
 ## Références (DOI vérifiés Crossref)
 
-- Alsafadi & Alatrach (2024), *Comput. Electron. Agric.* 224, `10.1016/j.compag.2024.109131` · Asadi & Tian (2021), *Agric. For. Meteorol.* 307, `10.1016/j.agrformet.2021.108548`
+- Alsafadi et al. (2024), *Comput. Electron. Agric.* 224, `10.1016/j.compag.2024.109131` · Asadi & Tian (2021), *Agric. For. Meteorol.* 307, `10.1016/j.agrformet.2021.108548`
 - Bregaglio et al. (2011), *Agric. For. Meteorol.* 151(9), `10.1016/j.agrformet.2011.04.003` · Francl & Panigrahi (1997), *Agric. For. Meteorol.* 88, `10.1016/S0168-1923(97)00051-8`
 - Furusho-Percot et al. (2025), *Data in Brief* 61, `10.1016/j.dib.2025.111809` · Gillespie et al. (1993), *J. Appl. Meteorol.* 32(3), `10.1175/1520-0450(1993)032<0567:UOWDTS>2.0.CO;2`
 - Gleason et al. (1994), *Plant Disease* 78(10), `10.1094/PD-78-1011` · Joly et al. (2010), *Cybergeo* 501, `10.4000/cybergeo.23155`

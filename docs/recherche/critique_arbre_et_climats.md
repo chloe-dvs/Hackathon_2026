@@ -38,10 +38,46 @@ Date : 15/12/2026.
 
 ---
 
-## 2. Recoupement k-moyennes vs `types_climat_joly2010.csv`
+## 2. Recoupement k-moyennes vs `types_climat_joly2010.csv` (vérifié le 15/12/2026)
 
-- **Statut** : en attente du push du commit `5a19680` sur `origin/pain_d_epice` (le fichier `experiments/exploration/resultats/correlations_20261214_1221.md` n'est pas encore sur le dépôt distant au 15/12 à 10h20).
-- **Protocole prêt dès le push** : croisement exact (table de contingence 4 groupes k-moyennes × 7 types Joly + `incertain` + `hors_typologie`, indice V de Cramér / pureté par cluster) pour vérifier :
-  1. si le groupe méditerranéen à 13 stations regroupe bien les 10 stations T8 + la Corse (`SAN-GIULIANO`) + 2 stations voisines (hypothèse : `SAINT-MARCEL-LÈS-VALENCE` T7 et/ou `CLERMONT-FERRAND` T3 / `SAINT-JEAN-ET-SAINT-PAUL` T2) ;
-  2. où tombent nos 4 stations `incertain` (`CARQUEFOU`, `COLMAR`, `BRETENIÈRE`, `CHAMPENOUX`) dans les profils météo k-moyennes (à titre indicatif de validation uniquement).
-- **Point de vigilance méthodologique (validation)** : même si les 4 groupes k-moyennes recoupent bien la coupure méditerranéen / reste de la métropole, la **typologie Joly et al. (2010) en 7 classes reste la référence pour le critère J6**, car le sujet officiel strates les 14 stations de test sur Joly (2010) (2 par type). Un regroupement en 4 clusters fusionnerait les climats rares (T1 Montagne, T2 Semi-continental) dans le bloc majoritaire de 22 stations et masquerait leur erreur spécifique. *(Rappel : usage validation uniquement, rien d'appris sur les stations de test.)*
+Reproduction exacte de la section 5b de `experiments/exploration/correlations.py` (39 stations d'entraînement, 137 356 station-jours hors 2024/2026, 73 variables standardisées, `KMeans(4, n_init=10, random_state=0)`) croisée avec `docs/recherche/types_climat_joly2010.csv` (**usage validation uniquement**, aucune donnée de test ni année 2024/2026).
+
+### 2.1 Matrice de contingence : 4 groupes k-moyennes (`correlations.py` §5b) × Joly (2010)
+
+| Cluster k=4 (39 st.) | `dh` moy. | T1 | T2 | T3 | T4 | T5 | T7 | T8 | `hors_typologie` | `incertain` | **Total** | Composition |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **0** (Médit. / sec) | 5,15 h | 0 | 0 | 1 | 0 | 0 | 1 | **10** | 1 | 0 | **13** | 10/10 T8 + Corse (`SAN-GIULIANO`) + `SAINT-MARCEL-LÈS-VALENCE` (T7) + `CLERMONT-FERRAND` (T3, foehn Limagne) |
+| **1** (DOM sec) | 5,21 h | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **2** | 0 | **2** | Guadeloupe (`LE MOULE`, `PETIT-CANAL`) |
+| **2** (Reste métro) | 7,41 h | **1** | **1** | **5** | **6** | **3** | **2** | 0 | 0 | **4** | **22** | T1, T2, 5/6 T3, 6/6 T4, 3/3 T5, 2/3 T7 + 4 `incertain` |
+| **3** (DOM humide) | 11,07 h | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **2** | 0 | **2** | Guadeloupe/Guyane (`PETIT-BOURG`, `SINNAMARY`) |
+| **Total** | — | 1 | 1 | 6 | 6 | 3 | 3 | 10 | 5 | 4 | **39** | **ARI = 0,304 · NMI = 0,438** (30 st. certaines) · **Pureté = 51,3 %** (39 st.) |
+
+### 2.2 Analyse complémentaire : 35 stations de métropole seules, météo pure (hors `lat/lon/alt/doy`)
+
+Sur les 39 stations, les **4 stations d'outre-mer consomment à elles seules 2 clusters sur 4** (clusters 1 et 3), confirmant quantitativement leur singularité climatique et le choix d'équipe de les exclure de `fit`. En relançant `KMeans(4, n_init=20, random_state=0)` sur les **35 stations de métropole** et les **seules variables météo** (sans coordonnées géographiques ni calendrier) :
+
+| Cluster métro k=4 | T1 | T2 | T3 | T4 | T5 | T7 | T8 | Corse (`hors_typ.`) | `incertain` | **Total** | Interprétation météo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **0** (Atlantique / SO humide) | 0 | 0 | 1 | **4** | **2** | **2** | 0 | 0 | 0 | **9** | Façade atlantique et Sud-Ouest humide |
+| **1** (Méditerranéen / abrité) | 0 | 0 | 1 | 0 | 0 | 1 | **10** | 0 | 0 | **12** | 10/10 T8 + `SAINT-MARCEL-LÈS-VALENCE` + `CLERMONT-FERRAND` |
+| **2** (Intérieur / Nord / Est / alt.) | **1** | **1** | **4** | 2 | 1 | 0 | 0 | 0 | **4** | **13** | Bassin parisien, Est, Massif central, 4 `incertain` |
+| **3** (Corse isolée) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **1** | 0 | **1** | `SAN-GIULIANO` s'isole seule (confirme `hors_typologie`) |
+
+L'accord sur les 30 stations certaines monte à **ARI = 0,409 / NMI = 0,474**.
+
+### 2.3 Diagnostic exploratoire des 4 stations `incertain` (validation seule)
+
+Distance euclidienne dans l'espace météo standardisé (métropole, hors `lat/lon/alt`) aux centroïdes des 7 classes certaines T1–T8 :
+
+| Station `incertain` | Code commune Joly | Clusters (`k4` / `k4 métro`) | 3 centroïdes météo les plus proches | Lecture prudente |
+|---|---|---|---|---|
+| `21106002` `BRETENIÈRE` | T3 *(4/5 voisins T2)* | 2 / 2 | **T3 (2,97)**, T7 (5,74), T4 (5,90) | Profil météo proche de T3 |
+| `68066002` `COLMAR` | T3 *(voisins T2/T4)* | 2 / 2 | **T3 (4,24)**, T7 (6,18), T4 (7,60) | Profil météo proche de T3 |
+| `54113002` `CHAMPENOUX` | T3 *(voisins T2/T3, 355 m)* | 2 / 2 | **T3 (6,08)**, T4 (7,14), T1 (7,48) | Intermédiaire T3 / marges |
+| `44026001` `CARQUEFOU` | *sans tag (5× T5, 1× T4)* | 2 / 2 | **T4 (3,63)**, T3 (4,72), T7 (5,36) | Profil météo proche de T4 |
+
+### 2.4 Conclusions pour la validation (`src.cv`)
+
+1. **Confirmation de la coupure T8 vs reste de la métropole** : le k-moyennes non supervisé retrouve **10/10 stations T8** dans le même cluster sec (`dh = 5,15 h`), isole les **4 DOM** (2 clusters dédiés) et isole la **Corse** dès qu'on retire l'outre-mer.
+2. **Pourquoi garder Joly (2010) en 7 classes pour J6 (et non k=4)** : les k-moyennes fusionnent les climats rares **T1 (Montagne)** et **T2 (Semi-continental)** dans le bloc majoritaire (cluster 2), masquant leur erreur spécifique alors que Kaggle attribue un poids égal (`1/7`) à chacun des 7 climats de métropole.
+3. **Statut `incertain` maintenu** : comme T1 et T2 ne comptent qu'1 station certaine chacun (leurs « centroïdes » sont des stations isolées), la distance météo ne permet pas de trancher rigoureusement T2 vs T3 — les 4 stations restent donc en `sans_type` dans `src/cv.py` tant que la grille raster ASC officielle n'est pas lue. *(Rappel : usage validation uniquement, jamais en entrée de `fit`.)*
