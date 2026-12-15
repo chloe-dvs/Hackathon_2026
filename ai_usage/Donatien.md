@@ -35,3 +35,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-15 | Antoine Cassé | Claude | Dépôt temporaire des soumissions M6, M6.1 et PE1.1 sur la branche Donatien (soumissions/, exception accordée par Antoine, jamais mergé) pour transmission à Maurice | soumissions/ (retiré) |
 | 2026-12-15 | Antoine Cassé | Claude | Point du soir : journal des soumissions (M6, M6.1, PE1.1), point du plan d'action, pistes rejetées sorties de src/ vers experiments/pistes_rejetees/, vérification des règles | docs/SOUMISSIONS.md, docs/PLAN_ACTION.md, experiments/, tests/ |
 | 2026-12-15 | Antoine Cassé | Claude | NASA POWER inscrit comme testé et rejeté (mesures du PC d'Antoine) | external_data.md, experiments/RESULTS.md |
+| 2026-12-15 | Antoine Cassé | Claude | Recherche des pistes pour passer sous 2 h de MAE (littérature, entraînement, données externes) et classement | docs/recherche/pistes_sous_2h.md |
