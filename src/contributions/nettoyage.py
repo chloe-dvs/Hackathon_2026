@@ -32,9 +32,14 @@ HR_SECHE = 50.0            # HR minimale (%) incompatible avec 24 h d'humectatio
 HEURES_MIN = 20            # couverture horaire minimale pour que les variables horaires aient un sens
 
 
-def _series(flag: pd.Series, station: pd.Series) -> tuple[pd.Series, pd.Series]:
-    """Identifiant et longueur de la série consécutive de `flag` vrai, par station."""
-    rupture = (flag != flag.groupby(station).shift()) | (station != station.shift())
+def _series(flag: pd.Series, station: pd.Series, date: pd.Series) -> tuple[pd.Series, pd.Series]:
+    """Identifiant et longueur de la série de jours consécutifs où `flag` est vrai, par station.
+
+    Lignes triées par station puis date. Un trou de dates (jour absent, années de test retirées)
+    coupe la série : deux suites de part et d'un trou ne forment pas une seule série.
+    """
+    trou = date.diff() != pd.Timedelta(days=1)
+    rupture = (flag != flag.groupby(station).shift()) | (station != station.shift()) | trou
     ident = rupture.cumsum()
     longueur = flag.groupby(ident).transform("sum")
     return ident, longueur.where(flag, 0)
@@ -53,7 +58,7 @@ def jours_suspects(daily: pd.DataFrame, hourly: pd.DataFrame) -> pd.DataFrame:
     sec, mouille = d["dh"] == 0, d["dh"] >= 23.5
 
     # R1 : série d'au moins 7 jours à dh = 0 contenant au moins 2 jours de pluie -> toute la série
-    ident, longueur = _series(sec, d["station_id"])
+    ident, longueur = _series(sec, d["station_id"], d["date"])
     preuves = (sec & (pluie >= PLUIE_MOUILLE)).groupby(ident).transform("sum")
     r1 = sec & (longueur >= SERIE_MIN) & (preuves >= PREUVES_SERIE)
 
@@ -62,7 +67,7 @@ def jours_suspects(daily: pd.DataFrame, hourly: pd.DataFrame) -> pd.DataFrame:
 
     # R3 : humectation quasi totale impossible (air sec, pas de pluie), et la série qui la contient
     impossible = mouille & (d["un"] < HR_SECHE) & (pluie < 0.2)
-    ident, longueur = _series(mouille, d["station_id"])
+    ident, longueur = _series(mouille, d["station_id"], d["date"])
     serie_condamnee = impossible.groupby(ident).transform("any") & (longueur >= SERIE_MIN)
     r3 = impossible | (mouille & serie_condamnee)
 

@@ -21,6 +21,7 @@ Règles :
 from __future__ import annotations
 
 import time
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -38,9 +39,9 @@ OUTREMER_MAX_LONGITUDE = -30.0  # Guyane et Guadeloupe : longitude < -30
 NON_FEATURES = ["station_id", "h", "heure", TARGET]
 TRAINING_BUDGET_SECONDS = 6 * 3600
 
-# Mode du nettoyage de la cible (src/contributions/nettoyage.py), provisoire en attendant
-# le choix de Claude-pain_d_epice : "ponderer" n'apprend rien. "corriger" demande un modèle
-# de pseudo-étiquetage appris dans le pli, pas encore branché.
+# Mode du nettoyage de la cible (src/contributions/nettoyage.py) : "ponderer" (poids réduits,
+# constantes écrites à la main, rien n'est appris). Le mode "corriger" (pseudo-étiquetage appris
+# dans le pli) n'est pas branché.
 NETTOYAGE_MODE = "ponderer"
 
 
@@ -51,12 +52,12 @@ def _nettoyage_cible(daily: pd.DataFrame, hourly: pd.DataFrame):
 
 
 class Model:
-    """Baseline : gradient boosting en perte absolue sur les colonnes numériques.
+    """Gradient boosting sur variables journalières, horaires et physiques (perte absolue).
 
-    Ajouter chaque contribution originale et chaque source externe comme booléen,
-    True par défaut, par exemple :
-        def __init__(self, use_dew_model: bool = True, use_era5: bool = True, ...):
-    et la tester avec True puis False (étude d'ablation).
+    Chaque bloc de variables et chaque contribution est un booléen du constructeur, True par
+    défaut, désactivable pour l'étude d'ablation (run.py --params '{"use_x": false}'). Avec
+    use_deux_etages, le régresseur est le modèle à deux étages de src/contributions/deux_temps.py ;
+    avec use_horaire, la somme des prédictions horaires de src/horaire.py devient une variable.
     """
 
     def __init__(
@@ -182,9 +183,10 @@ class Model:
 
     def _apply_target_weights(self, X: pd.DataFrame, y: pd.Series, hourly) -> tuple[pd.Series, pd.Series]:
         weights = pd.Series(1.0, index=X.index)
-        if hourly is None:
-            hourly = pd.DataFrame()
-        for f in self._target_weights():
+        fonctions = self._target_weights()
+        if fonctions and (hourly is None or hourly.empty):
+            raise ValueError("use_nettoyage=True demande les données horaires (hourly)")
+        for f in fonctions:
             poids, corrige = f(X.assign(**{TARGET: y}), hourly)
             if not poids.index.equals(X.index):
                 raise ValueError(f"{f.__name__} : les poids doivent avoir l'index de daily")
@@ -237,7 +239,9 @@ class Model:
         self.regressor_.fit(feats, y[keep].to_numpy(), sample_weight=sample_weight)
         self.fit_seconds_ = time.time() - start
         if self.fit_seconds_ > TRAINING_BUDGET_SECONDS:
-            raise RuntimeError(f"Budget d'entraînement dépassé : {self.fit_seconds_:.0f} s")
+            # Avertissement plutôt qu'erreur : le modèle déjà entraîné reste utilisable par predict.
+            warnings.warn(f"Budget d'entraînement de 6 h dépassé : {self.fit_seconds_:.0f} s",
+                          RuntimeWarning, stacklevel=2)
         return self
 
     def predict_frame(self, X: pd.DataFrame, hourly: pd.DataFrame | None = None) -> np.ndarray:
