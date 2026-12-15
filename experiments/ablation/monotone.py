@@ -1,4 +1,4 @@
-"""Mesure des contraintes monotones (src/contributions/monotone.py) sans modifier src/model.py.
+"""Mesure des contraintes monotones (experiments/pistes_rejetees/monotone.py) sans modifier src/model.py.
 
 Usage : mêmes arguments que python -m src.cv, plus --monotone pour activer les contraintes.
     python experiments/ablation/monotone.py --monotone --train data/raw/kaggle/train --graines 0,1,2
@@ -17,7 +17,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor  # noqa: E402
 
 import src.model  # noqa: E402
 from src import cv  # noqa: E402
-from src.contributions.monotone import contraintes_monotones  # noqa: E402
+from experiments.pistes_rejetees.monotone import contraintes_monotones  # noqa: E402
 
 
 class HGBMonotone(HistGradientBoostingRegressor):

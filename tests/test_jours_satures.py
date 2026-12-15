@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.contributions.jours_satures import TroisTemps
+from experiments.pistes_rejetees.jours_satures import TroisTemps
 
 
 def test_mediane_du_melange_a_trois_parts():

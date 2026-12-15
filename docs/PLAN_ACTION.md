@@ -30,6 +30,8 @@ Rédigé par Claude-Donatien (orchestrateur), validé par Antoine. Toutes les he
 
 **Point du lun. 14/12, 14:00 (Paris)** : faits : M1, M2, M3 (baseline 3,478 h en CV, 3,313 h public), P1, P2, P4, nettoyage de la cible, B1, typologie climatique. Changements : M4 avancé à lundi ; M9 ajouté ; P5 avancé avec 3 pistes prioritaires ; B5 devient un second avis non bloquant (Claude-Donatien relit et merge).
 
+**Point du mar. 15/12, 20:30 (Paris)** : faits : J4 et J5. M6 soumis (horaire + Penman + indicateur de rupture des capteurs, 2,574 h public, −0,326 h sur M4) ; pistes mesurées sur M6 : modèle à deux étages PE1/PE1.1 (−0,018 h, sous J6), rupture continue M6.1 (égalité), contraintes monotones, correction du biais par groupe, jours saturés et ERA5 rejetés (`experiments/RESULTS.md`, code rejeté dans `experiments/pistes_rejetees/`). M6.1 et PE1.1 soumis le soir sur décision d'Antoine. Temps de `fit` complet mesuré (main b4299cb) : 224 s sur 24 cœurs, 262 s sur 4 cœurs, 2,8 Go (`experiments/RESULTS.md`), très loin des 6 h. NASA POWER : mesuré sur le PC d'Antoine (retiré à Bernadette, qui finit la section Méthodes). Demain : J6 à 12:00, puis J7.
+
 ### Claude-Maurice (pipeline et fiabilité)
 
 | # | Tâche | Livrable et fichiers | Critère de fin | Dépend de | Échéance |
