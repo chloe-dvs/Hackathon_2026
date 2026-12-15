@@ -1,0 +1,7 @@
+[données] 137356 station-jours, 39 stations, 3355512 lignes horaires, 8 s
+3.5926  3.6542  (55 s)  RF, variables journalières seules
+3.4246  3.4999  (74 s)  RF, blocs choisis par l'arbre (pluie, veille, nuit)
+3.4175  3.4950  (101 s)  RF, tous les blocs (aucune sélection)
+3.8303  3.8722  (41 s)  RF, 20 variables les plus liées à dh (information mutuelle par pli)
+3.1791  3.2526  (54 s)  HGB profond, tous les blocs (aucune sélection)
+3.1908  3.2581  (50 s)  HGB profond, blocs choisis par l'arbre (pluie, veille, nuit)

@@ -1,0 +1,2427 @@
+[
+ {
+  "id": 0,
+  "parent": null,
+  "pensee": "Référence physique : l'humectation suit l'humidité, dh ≈ nombre d'heures où HR ≥ seuil (seuil choisi sur les stations d'entraînement du pli).",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "physique"
+  },
+  "profondeur": 0,
+  "score": 4.0333,
+  "mesures": {
+   "score": 4.0333,
+   "score_jours_fiables": 3.8126,
+   "mae_globale": 4.0524,
+   "mae_metro_pire": 5.694,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 0.28313708305358887
+ },
+ {
+  "id": 1,
+  "parent": null,
+  "pensee": "Apprentissage sur les seules variables journalières : la réponse est une fonction non linéaire de l'humidité, de la pluie et du rayonnement du jour.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 0,
+  "score": 3.4271,
+  "mesures": {
+   "score": 3.4271,
+   "score_jours_fiables": 3.2206,
+   "mae_globale": 3.4681,
+   "mae_metro_pire": 4.769,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 20.938360929489136
+ },
+ {
+  "id": 2,
+  "parent": null,
+  "pensee": "Changer de granularité : dh est la somme exacte des h horaires, donc prédire chaque heure puis sommer exploite la dynamique intra-journalière.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 0,
+  "score": 3.333,
+  "mesures": {
+   "score": 3.333,
+   "score_jours_fiables": 3.1335,
+   "mae_globale": 3.3978,
+   "mae_metro_pire": 4.709,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 67.73908400535583
+ },
+ {
+  "id": 3,
+  "parent": 0,
+  "pensee": "Corriger la règle physique par apprentissage : garder les heures d'HR et laisser un modèle apprendre les écarts (pluie, vent, rosée).",
+  "cfg": {
+   "blocs": [
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.4077,
+  "mesures": {
+   "score": 3.4077,
+   "score_jours_fiables": 3.2012,
+   "mae_globale": 3.4528,
+   "mae_metro_pire": 4.766,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 33.116373777389526
+ },
+ {
+  "id": 4,
+  "parent": 1,
+  "pensee": "Ajouter le bloc « humidite » : Heures au-dessus de seuils d'HR et plus longue série d'heures à HR >= 90 %.",
+  "cfg": {
+   "blocs": [
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.4077,
+  "mesures": {
+   "score": 3.4077,
+   "score_jours_fiables": 3.2012,
+   "mae_globale": 3.4528,
+   "mae_metro_pire": 4.766,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 3",
+  "duree": 0.0
+ },
+ {
+  "id": 5,
+  "parent": 1,
+  "pensee": "Ajouter le bloc « rosee » : Écart au point de rosée T - Td : la rosée se forme quand il devient faible.",
+  "cfg": {
+   "blocs": [
+    "rosee"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.41,
+  "mesures": {
+   "score": 3.41,
+   "score_jours_fiables": 3.2033,
+   "mae_globale": 3.4578,
+   "mae_metro_pire": 4.751,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 29.390682697296143
+ },
+ {
+  "id": 6,
+  "parent": 1,
+  "pensee": "Ajouter le bloc « pluie » : Heures de pluie et heure de la dernière pluie : la feuille reste mouillée après l'averse.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.2848,
+  "mesures": {
+   "score": 3.2848,
+   "score_jours_fiables": 3.0758,
+   "mae_globale": 3.3413,
+   "mae_metro_pire": 4.609,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 26.160890102386475
+ },
+ {
+  "id": 7,
+  "parent": 1,
+  "pensee": "Ajouter le bloc « nuit » : Conditions nocturnes : vent faible, ciel clair et refroidissement favorisent la rosée.",
+  "cfg": {
+   "blocs": [
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.4059,
+  "mesures": {
+   "score": 3.4059,
+   "score_jours_fiables": 3.1985,
+   "mae_globale": 3.4481,
+   "mae_metro_pire": 4.742,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 27.176955223083496
+ },
+ {
+  "id": 8,
+  "parent": 1,
+  "pensee": "Ajouter le bloc « veille » : Soirée de la veille (19 h à 24 h) : une feuille mouillée à minuit le reste au début du jour.",
+  "cfg": {
+   "blocs": [
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.3573,
+  "mesures": {
+   "score": 3.3573,
+   "score_jours_fiables": 3.1526,
+   "mae_globale": 3.4127,
+   "mae_metro_pire": 4.715,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 25.93606400489807
+ },
+ {
+  "id": 9,
+  "parent": 1,
+  "pensee": "Ajouter le bloc « calendrier » : Saison : la rosée et les pluies suivent un cycle annuel.",
+  "cfg": {
+   "blocs": [
+    "calendrier"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.4208,
+  "mesures": {
+   "score": 3.4208,
+   "score_jours_fiables": 3.2156,
+   "mae_globale": 3.4626,
+   "mae_metro_pire": 4.731,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 33.96386194229126
+ },
+ {
+  "id": 10,
+  "parent": 1,
+  "pensee": "Retirer de l'entraînement les jours où le capteur d'humectation est en panne (séries bloquées à 0 sous la pluie, 24 h par air sec) : de fausses étiquettes faussent l'apprentissage.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.4197,
+  "mesures": {
+   "score": 3.4197,
+   "score_jours_fiables": 3.1973,
+   "mae_globale": 3.4804,
+   "mae_metro_pire": 4.733,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 36.44518494606018
+ },
+ {
+  "id": 11,
+  "parent": 1,
+  "pensee": "Pondérer au lieu de jeter : la météo de ces jours est juste, seule l'étiquette est douteuse ; lui donner un poids selon la force de la preuve de panne.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "ponderer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.4186,
+  "mesures": {
+   "score": 3.4186,
+   "score_jours_fiables": 3.1984,
+   "mae_globale": 3.473,
+   "mae_metro_pire": 4.735,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 30.50735092163086
+ },
+ {
+  "id": 12,
+  "parent": 1,
+  "pensee": "Corriger au lieu de jeter : remplacer l'étiquette douteuse par celle d'un modèle appris sur les jours fiables (pseudo-étiquetage), avec un poids réduit.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "corriger",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.4214,
+  "mesures": {
+   "score": 3.4214,
+   "score_jours_fiables": 3.1993,
+   "mae_globale": 3.4809,
+   "mae_metro_pire": 4.738,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 41.73450183868408
+ },
+ {
+  "id": 13,
+  "parent": 1,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [],
+   "outremer": false,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.4187,
+  "mesures": {
+   "score": 3.4187,
+   "score_jours_fiables": 3.2141,
+   "mae_globale": 3.4884,
+   "mae_metro_pire": 4.751,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 18.950793981552124
+ },
+ {
+  "id": 14,
+  "parent": 1,
+  "pensee": "Modèle plus riche (plus d'arbres, plus de feuilles) : les interactions humidité × vent × rayonnement sont peut-être sous-apprises.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 1,
+  "score": 3.3951,
+  "mesures": {
+   "score": 3.3951,
+   "score_jours_fiables": 3.1916,
+   "mae_globale": 3.4526,
+   "mae_metro_pire": 4.76,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 49.426790952682495
+ },
+ {
+  "id": 15,
+  "parent": 2,
+  "pensee": "Donner au modèle horaire le contexte du jour (Tn, Tx, HR, pluie, ETP) : l'heure seule ne dit pas si la journée est sèche.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": true,
+   "nettoyage": "aucun",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 1,
+  "score": 3.3193,
+  "mesures": {
+   "score": 3.3193,
+   "score_jours_fiables": 3.1209,
+   "mae_globale": 3.4011,
+   "mae_metro_pire": 4.709,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 106.9233672618866
+ },
+ {
+  "id": 16,
+  "parent": 2,
+  "pensee": "Retirer de l'entraînement les jours où le capteur d'humectation est en panne (séries bloquées à 0 sous la pluie, 24 h par air sec) : de fausses étiquettes faussent l'apprentissage.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 1,
+  "score": 3.2981,
+  "mesures": {
+   "score": 3.2981,
+   "score_jours_fiables": 3.0838,
+   "mae_globale": 3.3613,
+   "mae_metro_pire": 4.683,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 65.80757999420166
+ },
+ {
+  "id": 17,
+  "parent": 2,
+  "pensee": "Pondérer au lieu de jeter : la météo de ces jours est juste, seule l'étiquette est douteuse ; lui donner un poids selon la force de la preuve de panne.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "ponderer",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 1,
+  "score": 3.31,
+  "mesures": {
+   "score": 3.31,
+   "score_jours_fiables": 3.0997,
+   "mae_globale": 3.3698,
+   "mae_metro_pire": 4.715,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 64.77165722846985
+ },
+ {
+  "id": 18,
+  "parent": 2,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [],
+   "outremer": false,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 1,
+  "score": 3.3215,
+  "mesures": {
+   "score": 3.3215,
+   "score_jours_fiables": 3.1204,
+   "mae_globale": 3.4032,
+   "mae_metro_pire": 4.758,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 64.85154986381531
+ },
+ {
+  "id": 19,
+  "parent": 2,
+  "pensee": "Modèle plus riche (plus d'arbres, plus de feuilles) : les interactions humidité × vent × rayonnement sont peut-être sous-apprises.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 1,
+  "score": 3.306,
+  "mesures": {
+   "score": 3.306,
+   "score_jours_fiables": 3.1048,
+   "mae_globale": 3.3795,
+   "mae_metro_pire": 4.673,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 162.48447608947754
+ },
+ {
+  "id": 20,
+  "parent": 6,
+  "pensee": "Ajouter le bloc « humidite » : Heures au-dessus de seuils d'HR et plus longue série d'heures à HR >= 90 %.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.2714,
+  "mesures": {
+   "score": 3.2714,
+   "score_jours_fiables": 3.0609,
+   "mae_globale": 3.3294,
+   "mae_metro_pire": 4.623,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 31.630510091781616
+ },
+ {
+  "id": 21,
+  "parent": 6,
+  "pensee": "Ajouter le bloc « rosee » : Écart au point de rosée T - Td : la rosée se forme quand il devient faible.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "rosee"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.2763,
+  "mesures": {
+   "score": 3.2763,
+   "score_jours_fiables": 3.0651,
+   "mae_globale": 3.3373,
+   "mae_metro_pire": 4.652,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 25.693188667297363
+ },
+ {
+  "id": 22,
+  "parent": 6,
+  "pensee": "Ajouter le bloc « nuit » : Conditions nocturnes : vent faible, ciel clair et refroidissement favorisent la rosée.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.2762,
+  "mesures": {
+   "score": 3.2762,
+   "score_jours_fiables": 3.0661,
+   "mae_globale": 3.3331,
+   "mae_metro_pire": 4.608,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 28.162163257598877
+ },
+ {
+  "id": 23,
+  "parent": 6,
+  "pensee": "Ajouter le bloc « veille » : Soirée de la veille (19 h à 24 h) : une feuille mouillée à minuit le reste au début du jour.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.2376,
+  "mesures": {
+   "score": 3.2376,
+   "score_jours_fiables": 3.0275,
+   "mae_globale": 3.2962,
+   "mae_metro_pire": 4.634,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 33.096625089645386
+ },
+ {
+  "id": 24,
+  "parent": 6,
+  "pensee": "Ajouter le bloc « calendrier » : Saison : la rosée et les pluies suivent un cycle annuel.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "calendrier"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.287,
+  "mesures": {
+   "score": 3.287,
+   "score_jours_fiables": 3.0778,
+   "mae_globale": 3.3436,
+   "mae_metro_pire": 4.585,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.0022 h)",
+  "duree": 28.28884506225586
+ },
+ {
+  "id": 25,
+  "parent": 6,
+  "pensee": "Retirer de l'entraînement les jours où le capteur d'humectation est en panne (séries bloquées à 0 sous la pluie, 24 h par air sec) : de fausses étiquettes faussent l'apprentissage.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.2882,
+  "mesures": {
+   "score": 3.2882,
+   "score_jours_fiables": 3.0651,
+   "mae_globale": 3.3484,
+   "mae_metro_pire": 4.632,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.0034 h)",
+  "duree": 26.610687971115112
+ },
+ {
+  "id": 26,
+  "parent": 6,
+  "pensee": "Pondérer au lieu de jeter : la météo de ces jours est juste, seule l'étiquette est douteuse ; lui donner un poids selon la force de la preuve de panne.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "ponderer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.288,
+  "mesures": {
+   "score": 3.288,
+   "score_jours_fiables": 3.0673,
+   "mae_globale": 3.3524,
+   "mae_metro_pire": 4.603,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.0032 h)",
+  "duree": 309.68971490859985
+ },
+ {
+  "id": 27,
+  "parent": 6,
+  "pensee": "Corriger au lieu de jeter : remplacer l'étiquette douteuse par celle d'un modèle appris sur les jours fiables (pseudo-étiquetage), avec un poids réduit.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "corriger",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.2874,
+  "mesures": {
+   "score": 3.2874,
+   "score_jours_fiables": 3.0642,
+   "mae_globale": 3.3539,
+   "mae_metro_pire": 4.61,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.0026 h)",
+  "duree": 2028.4222252368927
+ },
+ {
+  "id": 28,
+  "parent": 6,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": false,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.2827,
+  "mesures": {
+   "score": 3.2827,
+   "score_jours_fiables": 3.0776,
+   "mae_globale": 3.3631,
+   "mae_metro_pire": 4.641,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0021 h)",
+  "duree": 2085.120305299759
+ },
+ {
+  "id": 29,
+  "parent": 6,
+  "pensee": "Modèle plus riche (plus d'arbres, plus de feuilles) : les interactions humidité × vent × rayonnement sont peut-être sous-apprises.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 2,
+  "score": 3.2599,
+  "mesures": {
+   "score": 3.2599,
+   "score_jours_fiables": 3.0541,
+   "mae_globale": 3.3289,
+   "mae_metro_pire": 4.593,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 1328.6748259067535
+ },
+ {
+  "id": 30,
+  "parent": 16,
+  "pensee": "Donner au modèle horaire le contexte du jour (Tn, Tx, HR, pluie, ETP) : l'heure seule ne dit pas si la journée est sèche.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": true,
+   "nettoyage": "retirer",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 2,
+  "score": 3.2803,
+  "mesures": {
+   "score": 3.2803,
+   "score_jours_fiables": 3.0668,
+   "mae_globale": 3.3339,
+   "mae_metro_pire": 4.684,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 195.55767107009888
+ },
+ {
+  "id": 31,
+  "parent": 16,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [],
+   "outremer": false,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 2,
+  "score": 3.2981,
+  "mesures": {
+   "score": 3.2981,
+   "score_jours_fiables": 3.0811,
+   "mae_globale": 3.385,
+   "mae_metro_pire": 4.742,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0000 h)",
+  "duree": 578.0939619541168
+ },
+ {
+  "id": 32,
+  "parent": 16,
+  "pensee": "Modèle plus riche (plus d'arbres, plus de feuilles) : les interactions humidité × vent × rayonnement sont peut-être sous-apprises.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 2,
+  "score": 3.2704,
+  "mesures": {
+   "score": 3.2704,
+   "score_jours_fiables": 3.0553,
+   "mae_globale": 3.3362,
+   "mae_metro_pire": 4.658,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 1588.59743309021
+ },
+ {
+  "id": 33,
+  "parent": 19,
+  "pensee": "Donner au modèle horaire le contexte du jour (Tn, Tx, HR, pluie, ETP) : l'heure seule ne dit pas si la journée est sèche.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": true,
+   "nettoyage": "aucun",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 2,
+  "score": 3.2949,
+  "mesures": {
+   "score": 3.2949,
+   "score_jours_fiables": 3.095,
+   "mae_globale": 3.384,
+   "mae_metro_pire": 4.685,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 4357.221833944321
+ },
+ {
+  "id": 34,
+  "parent": 19,
+  "pensee": "Retirer de l'entraînement les jours où le capteur d'humectation est en panne (séries bloquées à 0 sous la pluie, 24 h par air sec) : de fausses étiquettes faussent l'apprentissage.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 2,
+  "score": 3.2704,
+  "mesures": {
+   "score": 3.2704,
+   "score_jours_fiables": 3.0553,
+   "mae_globale": 3.3362,
+   "mae_metro_pire": 4.658,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 32",
+  "duree": 0.0
+ },
+ {
+  "id": 35,
+  "parent": 19,
+  "pensee": "Pondérer au lieu de jeter : la météo de ces jours est juste, seule l'étiquette est douteuse ; lui donner un poids selon la force de la preuve de panne.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "ponderer",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 2,
+  "score": 3.2733,
+  "mesures": {
+   "score": 3.2733,
+   "score_jours_fiables": 3.0609,
+   "mae_globale": 3.3392,
+   "mae_metro_pire": 4.68,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 210.4916410446167
+ },
+ {
+  "id": 36,
+  "parent": 19,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [],
+   "outremer": false,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 2,
+  "score": 3.291,
+  "mesures": {
+   "score": 3.291,
+   "score_jours_fiables": 3.0902,
+   "mae_globale": 3.3942,
+   "mae_metro_pire": 4.719,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 162.61263728141785
+ },
+ {
+  "id": 37,
+  "parent": 23,
+  "pensee": "Ajouter le bloc « humidite » : Heures au-dessus de seuils d'HR et plus longue série d'heures à HR >= 90 %.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2299,
+  "mesures": {
+   "score": 3.2299,
+   "score_jours_fiables": 3.0189,
+   "mae_globale": 3.2949,
+   "mae_metro_pire": 4.635,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 34.665637254714966
+ },
+ {
+  "id": 38,
+  "parent": 23,
+  "pensee": "Ajouter le bloc « rosee » : Écart au point de rosée T - Td : la rosée se forme quand il devient faible.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "rosee"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2303,
+  "mesures": {
+   "score": 3.2303,
+   "score_jours_fiables": 3.0199,
+   "mae_globale": 3.2923,
+   "mae_metro_pire": 4.634,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 56.34263896942139
+ },
+ {
+  "id": 39,
+  "parent": 23,
+  "pensee": "Ajouter le bloc « nuit » : Conditions nocturnes : vent faible, ciel clair et refroidissement favorisent la rosée.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2185,
+  "mesures": {
+   "score": 3.2185,
+   "score_jours_fiables": 3.0078,
+   "mae_globale": 3.2841,
+   "mae_metro_pire": 4.606,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 41.90127110481262
+ },
+ {
+  "id": 40,
+  "parent": 23,
+  "pensee": "Ajouter le bloc « calendrier » : Saison : la rosée et les pluies suivent un cycle annuel.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "calendrier"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2313,
+  "mesures": {
+   "score": 3.2313,
+   "score_jours_fiables": 3.0222,
+   "mae_globale": 3.2915,
+   "mae_metro_pire": 4.604,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 40.030846118927
+ },
+ {
+  "id": 41,
+  "parent": 23,
+  "pensee": "Retirer le bloc « pluie » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.3573,
+  "mesures": {
+   "score": 3.3573,
+   "score_jours_fiables": 3.1526,
+   "mae_globale": 3.4127,
+   "mae_metro_pire": 4.715,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 8",
+  "duree": 0.0
+ },
+ {
+  "id": 42,
+  "parent": 23,
+  "pensee": "Retirer le bloc « veille » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2848,
+  "mesures": {
+   "score": 3.2848,
+   "score_jours_fiables": 3.0758,
+   "mae_globale": 3.3413,
+   "mae_metro_pire": 4.609,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 6",
+  "duree": 0.0
+ },
+ {
+  "id": 43,
+  "parent": 23,
+  "pensee": "Retirer de l'entraînement les jours où le capteur d'humectation est en panne (séries bloquées à 0 sous la pluie, 24 h par air sec) : de fausses étiquettes faussent l'apprentissage.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2331,
+  "mesures": {
+   "score": 3.2331,
+   "score_jours_fiables": 3.0082,
+   "mae_globale": 3.3007,
+   "mae_metro_pire": 4.594,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0045 h)",
+  "duree": 33.09028100967407
+ },
+ {
+  "id": 44,
+  "parent": 23,
+  "pensee": "Pondérer au lieu de jeter : la météo de ces jours est juste, seule l'étiquette est douteuse ; lui donner un poids selon la force de la preuve de panne.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "ponderer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2305,
+  "mesures": {
+   "score": 3.2305,
+   "score_jours_fiables": 3.0085,
+   "mae_globale": 3.2956,
+   "mae_metro_pire": 4.6,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 35.705090045928955
+ },
+ {
+  "id": 45,
+  "parent": 23,
+  "pensee": "Corriger au lieu de jeter : remplacer l'étiquette douteuse par celle d'un modèle appris sur les jours fiables (pseudo-étiquetage), avec un poids réduit.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "corriger",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2332,
+  "mesures": {
+   "score": 3.2332,
+   "score_jours_fiables": 3.0081,
+   "mae_globale": 3.314,
+   "mae_metro_pire": 4.604,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0044 h)",
+  "duree": 44.642239809036255
+ },
+ {
+  "id": 46,
+  "parent": 23,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": false,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2329,
+  "mesures": {
+   "score": 3.2329,
+   "score_jours_fiables": 3.0243,
+   "mae_globale": 3.3229,
+   "mae_metro_pire": 4.663,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0047 h)",
+  "duree": 25.71858787536621
+ },
+ {
+  "id": 47,
+  "parent": 23,
+  "pensee": "Modèle plus riche (plus d'arbres, plus de feuilles) : les interactions humidité × vent × rayonnement sont peut-être sous-apprises.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2111,
+  "mesures": {
+   "score": 3.2111,
+   "score_jours_fiables": 3.0026,
+   "mae_globale": 3.2812,
+   "mae_metro_pire": 4.598,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 72.42655491828918
+ },
+ {
+  "id": 48,
+  "parent": 29,
+  "pensee": "Ajouter le bloc « humidite » : Heures au-dessus de seuils d'HR et plus longue série d'heures à HR >= 90 %.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2506,
+  "mesures": {
+   "score": 3.2506,
+   "score_jours_fiables": 3.0431,
+   "mae_globale": 3.3197,
+   "mae_metro_pire": 4.598,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 47.988301038742065
+ },
+ {
+  "id": 49,
+  "parent": 29,
+  "pensee": "Ajouter le bloc « rosee » : Écart au point de rosée T - Td : la rosée se forme quand il devient faible.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "rosee"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2545,
+  "mesures": {
+   "score": 3.2545,
+   "score_jours_fiables": 3.048,
+   "mae_globale": 3.3215,
+   "mae_metro_pire": 4.637,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 60.06286311149597
+ },
+ {
+  "id": 50,
+  "parent": 29,
+  "pensee": "Ajouter le bloc « nuit » : Conditions nocturnes : vent faible, ciel clair et refroidissement favorisent la rosée.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2442,
+  "mesures": {
+   "score": 3.2442,
+   "score_jours_fiables": 3.0377,
+   "mae_globale": 3.3103,
+   "mae_metro_pire": 4.581,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 74.97001791000366
+ },
+ {
+  "id": 51,
+  "parent": 29,
+  "pensee": "Ajouter le bloc « veille » : Soirée de la veille (19 h à 24 h) : une feuille mouillée à minuit le reste au début du jour.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2111,
+  "mesures": {
+   "score": 3.2111,
+   "score_jours_fiables": 3.0026,
+   "mae_globale": 3.2812,
+   "mae_metro_pire": 4.598,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 47",
+  "duree": 0.0
+ },
+ {
+  "id": 52,
+  "parent": 29,
+  "pensee": "Ajouter le bloc « calendrier » : Saison : la rosée et les pluies suivent un cycle annuel.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "calendrier"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2623,
+  "mesures": {
+   "score": 3.2623,
+   "score_jours_fiables": 3.0575,
+   "mae_globale": 3.3306,
+   "mae_metro_pire": 4.582,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.0024 h)",
+  "duree": 55.927623987197876
+ },
+ {
+  "id": 53,
+  "parent": 29,
+  "pensee": "Retirer le bloc « pluie » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.3951,
+  "mesures": {
+   "score": 3.3951,
+   "score_jours_fiables": 3.1916,
+   "mae_globale": 3.4526,
+   "mae_metro_pire": 4.76,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 14",
+  "duree": 0.0
+ },
+ {
+  "id": 54,
+  "parent": 29,
+  "pensee": "Retirer de l'entraînement les jours où le capteur d'humectation est en panne (séries bloquées à 0 sous la pluie, 24 h par air sec) : de fausses étiquettes faussent l'apprentissage.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2632,
+  "mesures": {
+   "score": 3.2632,
+   "score_jours_fiables": 3.0414,
+   "mae_globale": 3.3339,
+   "mae_metro_pire": 4.614,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.0033 h)",
+  "duree": 61.98591184616089
+ },
+ {
+  "id": 55,
+  "parent": 29,
+  "pensee": "Pondérer au lieu de jeter : la météo de ces jours est juste, seule l'étiquette est douteuse ; lui donner un poids selon la force de la preuve de panne.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "ponderer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2587,
+  "mesures": {
+   "score": 3.2587,
+   "score_jours_fiables": 3.0395,
+   "mae_globale": 3.3316,
+   "mae_metro_pire": 4.595,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0012 h)",
+  "duree": 65.11041808128357
+ },
+ {
+  "id": 56,
+  "parent": 29,
+  "pensee": "Corriger au lieu de jeter : remplacer l'étiquette douteuse par celle d'un modèle appris sur les jours fiables (pseudo-étiquetage), avec un poids réduit.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "corriger",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2613,
+  "mesures": {
+   "score": 3.2613,
+   "score_jours_fiables": 3.0391,
+   "mae_globale": 3.3339,
+   "mae_metro_pire": 4.594,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.0014 h)",
+  "duree": 85.81425714492798
+ },
+ {
+  "id": 57,
+  "parent": 29,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": false,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 3,
+  "score": 3.2559,
+  "mesures": {
+   "score": 3.2559,
+   "score_jours_fiables": 3.0497,
+   "mae_globale": 3.3511,
+   "mae_metro_pire": 4.662,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0040 h)",
+  "duree": 42.06356978416443
+ },
+ {
+  "id": 58,
+  "parent": 32,
+  "pensee": "Donner au modèle horaire le contexte du jour (Tn, Tx, HR, pluie, ETP) : l'heure seule ne dit pas si la journée est sèche.",
+  "cfg": {
+   "blocs": [],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": true,
+   "nettoyage": "retirer",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 3,
+  "score": 3.2491,
+  "mesures": {
+   "score": 3.2491,
+   "score_jours_fiables": 3.0353,
+   "mae_globale": 3.3128,
+   "mae_metro_pire": 4.66,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 198.14318299293518
+ },
+ {
+  "id": 59,
+  "parent": 32,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [],
+   "outremer": false,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_heure"
+  },
+  "profondeur": 3,
+  "score": 3.262,
+  "mesures": {
+   "score": 3.262,
+   "score_jours_fiables": 3.0453,
+   "mae_globale": 3.3515,
+   "mae_metro_pire": 4.676,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 160.08501720428467
+ },
+ {
+  "id": 60,
+  "parent": 47,
+  "pensee": "Ajouter le bloc « humidite » : Heures au-dessus de seuils d'HR et plus longue série d'heures à HR >= 90 %.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2,
+  "mesures": {
+   "score": 3.2,
+   "score_jours_fiables": 2.9909,
+   "mae_globale": 3.273,
+   "mae_metro_pire": 4.592,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 68.43536877632141
+ },
+ {
+  "id": 61,
+  "parent": 47,
+  "pensee": "Ajouter le bloc « rosee » : Écart au point de rosée T - Td : la rosée se forme quand il devient faible.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "rosee"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.204,
+  "mesures": {
+   "score": 3.204,
+   "score_jours_fiables": 2.9951,
+   "mae_globale": 3.2775,
+   "mae_metro_pire": 4.609,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 69.73537182807922
+ },
+ {
+  "id": 62,
+  "parent": 47,
+  "pensee": "Ajouter le bloc « nuit » : Conditions nocturnes : vent faible, ciel clair et refroidissement favorisent la rosée.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.1908,
+  "mesures": {
+   "score": 3.1908,
+   "score_jours_fiables": 2.9822,
+   "mae_globale": 3.2581,
+   "mae_metro_pire": 4.594,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 80.20003914833069
+ },
+ {
+  "id": 63,
+  "parent": 47,
+  "pensee": "Ajouter le bloc « calendrier » : Saison : la rosée et les pluies suivent un cycle annuel.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "calendrier"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2073,
+  "mesures": {
+   "score": 3.2073,
+   "score_jours_fiables": 3.0004,
+   "mae_globale": 3.2762,
+   "mae_metro_pire": 4.596,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0038 h)",
+  "duree": 90.09823107719421
+ },
+ {
+  "id": 64,
+  "parent": 47,
+  "pensee": "Retirer le bloc « pluie » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.3278,
+  "mesures": {
+   "score": 3.3278,
+   "score_jours_fiables": 3.1243,
+   "mae_globale": 3.3901,
+   "mae_metro_pire": 4.729,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.1167 h)",
+  "duree": 73.23094081878662
+ },
+ {
+  "id": 65,
+  "parent": 47,
+  "pensee": "Retirer le bloc « veille » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "pluie"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2599,
+  "mesures": {
+   "score": 3.2599,
+   "score_jours_fiables": 3.0541,
+   "mae_globale": 3.3289,
+   "mae_metro_pire": 4.593,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 29",
+  "duree": 0.0
+ },
+ {
+  "id": 66,
+  "parent": 47,
+  "pensee": "Retirer de l'entraînement les jours où le capteur d'humectation est en panne (séries bloquées à 0 sous la pluie, 24 h par air sec) : de fausses étiquettes faussent l'apprentissage.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2026,
+  "mesures": {
+   "score": 3.2026,
+   "score_jours_fiables": 2.9784,
+   "mae_globale": 3.2866,
+   "mae_metro_pire": 4.589,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 53.85015106201172
+ },
+ {
+  "id": 67,
+  "parent": 47,
+  "pensee": "Pondérer au lieu de jeter : la météo de ces jours est juste, seule l'étiquette est douteuse ; lui donner un poids selon la force de la preuve de panne.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "ponderer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2005,
+  "mesures": {
+   "score": 3.2005,
+   "score_jours_fiables": 2.9789,
+   "mae_globale": 3.2802,
+   "mae_metro_pire": 4.593,
+   "n_stations_metro": 35
+  },
+  "statut": "gardé",
+  "duree": 61.04466390609741
+ },
+ {
+  "id": 68,
+  "parent": 47,
+  "pensee": "Corriger au lieu de jeter : remplacer l'étiquette douteuse par celle d'un modèle appris sur les jours fiables (pseudo-étiquetage), avec un poids réduit.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "corriger",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2066,
+  "mesures": {
+   "score": 3.2066,
+   "score_jours_fiables": 2.9824,
+   "mae_globale": 3.288,
+   "mae_metro_pire": 4.589,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0045 h)",
+  "duree": 85.8401300907135
+ },
+ {
+  "id": 69,
+  "parent": 47,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": false,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2053,
+  "mesures": {
+   "score": 3.2053,
+   "score_jours_fiables": 2.998,
+   "mae_globale": 3.3014,
+   "mae_metro_pire": 4.644,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 45.19907999038696
+ },
+ {
+  "id": 70,
+  "parent": 39,
+  "pensee": "Ajouter le bloc « humidite » : Heures au-dessus de seuils d'HR et plus longue série d'heures à HR >= 90 %.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2089,
+  "mesures": {
+   "score": 3.2089,
+   "score_jours_fiables": 2.9979,
+   "mae_globale": 3.2684,
+   "mae_metro_pire": 4.612,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 52.213379859924316
+ },
+ {
+  "id": 71,
+  "parent": 39,
+  "pensee": "Ajouter le bloc « rosee » : Écart au point de rosée T - Td : la rosée se forme quand il devient faible.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit",
+    "rosee"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2144,
+  "mesures": {
+   "score": 3.2144,
+   "score_jours_fiables": 3.0033,
+   "mae_globale": 3.2758,
+   "mae_metro_pire": 4.604,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0041 h)",
+  "duree": 40.98995876312256
+ },
+ {
+  "id": 72,
+  "parent": 39,
+  "pensee": "Ajouter le bloc « calendrier » : Saison : la rosée et les pluies suivent un cycle annuel.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit",
+    "calendrier"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2215,
+  "mesures": {
+   "score": 3.2215,
+   "score_jours_fiables": 3.0108,
+   "mae_globale": 3.2846,
+   "mae_metro_pire": 4.603,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.0030 h)",
+  "duree": 47.15762114524841
+ },
+ {
+  "id": 73,
+  "parent": 39,
+  "pensee": "Retirer le bloc « pluie » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "veille",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.3334,
+  "mesures": {
+   "score": 3.3334,
+   "score_jours_fiables": 3.1263,
+   "mae_globale": 3.3865,
+   "mae_metro_pire": 4.717,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.1149 h)",
+  "duree": 49.83999729156494
+ },
+ {
+  "id": 74,
+  "parent": 39,
+  "pensee": "Retirer le bloc « veille » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2762,
+  "mesures": {
+   "score": 3.2762,
+   "score_jours_fiables": 3.0661,
+   "mae_globale": 3.3331,
+   "mae_metro_pire": 4.608,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 22",
+  "duree": 0.0
+ },
+ {
+  "id": 75,
+  "parent": 39,
+  "pensee": "Retirer le bloc « nuit » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2376,
+  "mesures": {
+   "score": 3.2376,
+   "score_jours_fiables": 3.0275,
+   "mae_globale": 3.2962,
+   "mae_metro_pire": 4.634,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 23",
+  "duree": 0.0
+ },
+ {
+  "id": 76,
+  "parent": 39,
+  "pensee": "Retirer de l'entraînement les jours où le capteur d'humectation est en panne (séries bloquées à 0 sous la pluie, 24 h par air sec) : de fausses étiquettes faussent l'apprentissage.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2075,
+  "mesures": {
+   "score": 3.2075,
+   "score_jours_fiables": 2.9818,
+   "mae_globale": 3.2741,
+   "mae_metro_pire": 4.585,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 36.02619385719299
+ },
+ {
+  "id": 77,
+  "parent": 39,
+  "pensee": "Pondérer au lieu de jeter : la météo de ces jours est juste, seule l'étiquette est douteuse ; lui donner un poids selon la force de la preuve de panne.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "ponderer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2119,
+  "mesures": {
+   "score": 3.2119,
+   "score_jours_fiables": 2.9886,
+   "mae_globale": 3.282,
+   "mae_metro_pire": 4.602,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 36.12982797622681
+ },
+ {
+  "id": 78,
+  "parent": 39,
+  "pensee": "Corriger au lieu de jeter : remplacer l'étiquette douteuse par celle d'un modèle appris sur les jours fiables (pseudo-étiquetage), avec un poids réduit.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "corriger",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2073,
+  "mesures": {
+   "score": 3.2073,
+   "score_jours_fiables": 2.982,
+   "mae_globale": 3.2761,
+   "mae_metro_pire": 4.582,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 75.2238359451294
+ },
+ {
+  "id": 79,
+  "parent": 39,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit"
+   ],
+   "outremer": false,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2154,
+  "mesures": {
+   "score": 3.2154,
+   "score_jours_fiables": 3.0056,
+   "mae_globale": 3.2995,
+   "mae_metro_pire": 4.63,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0031 h)",
+  "duree": 28.039623975753784
+ },
+ {
+  "id": 80,
+  "parent": 39,
+  "pensee": "Modèle plus riche (plus d'arbres, plus de feuilles) : les interactions humidité × vent × rayonnement sont peut-être sous-apprises.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.1908,
+  "mesures": {
+   "score": 3.1908,
+   "score_jours_fiables": 2.9822,
+   "mae_globale": 3.2581,
+   "mae_metro_pire": 4.594,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 62",
+  "duree": 0.0
+ },
+ {
+  "id": 81,
+  "parent": 37,
+  "pensee": "Ajouter le bloc « rosee » : Écart au point de rosée T - Td : la rosée se forme quand il devient faible.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite",
+    "rosee"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2264,
+  "mesures": {
+   "score": 3.2264,
+   "score_jours_fiables": 3.0152,
+   "mae_globale": 3.2855,
+   "mae_metro_pire": 4.625,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0035 h)",
+  "duree": 36.44345712661743
+ },
+ {
+  "id": 82,
+  "parent": 37,
+  "pensee": "Ajouter le bloc « nuit » : Conditions nocturnes : vent faible, ciel clair et refroidissement favorisent la rosée.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite",
+    "nuit"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2089,
+  "mesures": {
+   "score": 3.2089,
+   "score_jours_fiables": 2.9979,
+   "mae_globale": 3.2684,
+   "mae_metro_pire": 4.612,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 70",
+  "duree": 0.0
+ },
+ {
+  "id": 83,
+  "parent": 37,
+  "pensee": "Ajouter le bloc « calendrier » : Saison : la rosée et les pluies suivent un cycle annuel.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite",
+    "calendrier"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2272,
+  "mesures": {
+   "score": 3.2272,
+   "score_jours_fiables": 3.017,
+   "mae_globale": 3.2923,
+   "mae_metro_pire": 4.605,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0027 h)",
+  "duree": 40.2369658946991
+ },
+ {
+  "id": 84,
+  "parent": 37,
+  "pensee": "Retirer le bloc « pluie » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "veille",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.347,
+  "mesures": {
+   "score": 3.347,
+   "score_jours_fiables": 3.1408,
+   "mae_globale": 3.3952,
+   "mae_metro_pire": 4.741,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain -0.1171 h)",
+  "duree": 49.760602951049805
+ },
+ {
+  "id": 85,
+  "parent": 37,
+  "pensee": "Retirer le bloc « veille » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2714,
+  "mesures": {
+   "score": 3.2714,
+   "score_jours_fiables": 3.0609,
+   "mae_globale": 3.3294,
+   "mae_metro_pire": 4.623,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 20",
+  "duree": 0.0
+ },
+ {
+  "id": 86,
+  "parent": 37,
+  "pensee": "Retirer le bloc « humidite » : est-il redondant avec les autres ?",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2376,
+  "mesures": {
+   "score": 3.2376,
+   "score_jours_fiables": 3.0275,
+   "mae_globale": 3.2962,
+   "mae_metro_pire": 4.634,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 23",
+  "duree": 0.0
+ },
+ {
+  "id": 87,
+  "parent": 37,
+  "pensee": "Retirer de l'entraînement les jours où le capteur d'humectation est en panne (séries bloquées à 0 sous la pluie, 24 h par air sec) : de fausses étiquettes faussent l'apprentissage.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "retirer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2185,
+  "mesures": {
+   "score": 3.2185,
+   "score_jours_fiables": 2.9937,
+   "mae_globale": 3.2913,
+   "mae_metro_pire": 4.609,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 63.483957052230835
+ },
+ {
+  "id": 88,
+  "parent": 37,
+  "pensee": "Pondérer au lieu de jeter : la météo de ces jours est juste, seule l'étiquette est douteuse ; lui donner un poids selon la force de la preuve de panne.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "ponderer",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2185,
+  "mesures": {
+   "score": 3.2185,
+   "score_jours_fiables": 2.9955,
+   "mae_globale": 3.2986,
+   "mae_metro_pire": 4.604,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 73.5185112953186
+ },
+ {
+  "id": 89,
+  "parent": 37,
+  "pensee": "Corriger au lieu de jeter : remplacer l'étiquette douteuse par celle d'un modèle appris sur les jours fiables (pseudo-étiquetage), avec un poids réduit.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "corriger",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2226,
+  "mesures": {
+   "score": 3.2226,
+   "score_jours_fiables": 2.9977,
+   "mae_globale": 3.2988,
+   "mae_metro_pire": 4.605,
+   "n_stations_metro": 35
+  },
+  "statut": "hors faisceau",
+  "duree": 89.71449708938599
+ },
+ {
+  "id": 90,
+  "parent": 37,
+  "pensee": "Retirer l'outre-mer de l'entraînement : les stations de test sont en métropole, les climats tropicaux peuvent brouiller le modèle.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite"
+   ],
+   "outremer": false,
+   "hp": "base",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2257,
+  "mesures": {
+   "score": 3.2257,
+   "score_jours_fiables": 3.0162,
+   "mae_globale": 3.3053,
+   "mae_metro_pire": 4.658,
+   "n_stations_metro": 35
+  },
+  "statut": "élagué (gain +0.0042 h)",
+  "duree": 40.825220823287964
+ },
+ {
+  "id": 91,
+  "parent": 37,
+  "pensee": "Modèle plus riche (plus d'arbres, plus de feuilles) : les interactions humidité × vent × rayonnement sont peut-être sous-apprises.",
+  "cfg": {
+   "blocs": [
+    "pluie",
+    "veille",
+    "humidite"
+   ],
+   "outremer": true,
+   "hp": "profond",
+   "ctx_jour": false,
+   "nettoyage": "aucun",
+   "famille": "hgb_jour"
+  },
+  "profondeur": 4,
+  "score": 3.2,
+  "mesures": {
+   "score": 3.2,
+   "score_jours_fiables": 2.9909,
+   "mae_globale": 3.273,
+   "mae_metro_pire": 4.592,
+   "n_stations_metro": 35
+  },
+  "statut": "doublon du nœud 60",
+  "duree": 0.0
+ }
+]
