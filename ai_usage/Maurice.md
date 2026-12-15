@@ -19,3 +19,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-15 | Bastien Moriconi | Claude (Claude-Maurice) | Code M6 : booléen use_exclure_outremer (fit seulement), réglage 1 de M5 en défaut du modèle, tests ; plan de calibration complété par la simulation de l'étape 1 | src/model.py, src/cv.py, tests/, experiments/calibration/PLAN.md |
 - 15/12/2026 — Bastien — Claude Code (Claude-Maurice) — use_horaire_extremes (hor_n05, hor_max) d'après la revue de Gemini-Bernadette, test associé.
 - 15/12/2026 — Bastien — Claude Code (Claude-Maurice) — Assemblage M6 (plan #36) : merge de main (use_penman), outre-mer retiré en dur, hor_n05/hor_max fondus dans use_horaire, commandes de mesure.
+- 15/12/2026 — Bastien — Claude Code (Claude-Maurice) — Analyse de la delta-optimisation sur M6 (OOF station et année cachées, simulateur public/privé) et carte des stations (experiments/calibration/carte_stations.png).
