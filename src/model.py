@@ -336,8 +336,12 @@ class Model:
             else:
                 if hourly is None or hourly.empty:
                     raise ValueError("use_reseau_horaire=True demande les données horaires (hourly)")
-                self.reseau_ = reseau.ReseauHoraire(random_state=self.random_state,
-                                                    n_plis=int(getattr(self, "n_plis_reseau", 4)))
+                self.reseau_ = reseau.ReseauHoraire(
+                    random_state=self.random_state,
+                    n_plis=int(getattr(self, "n_plis_reseau", 4)),
+                    regime=self.use_regime_capteur,
+                    rupture_continue=self.use_rupture_continue,
+                )
                 X = reseau.joindre(X, self.reseau_.fit_hors_pli(hourly, X.loc[keep].assign(**{TARGET: y[keep]})))
         feats = self._features(X.loc[keep])
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
