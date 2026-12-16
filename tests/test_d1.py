@@ -1,0 +1,75 @@
+"""Version D1 : modèle horaire v2, poids des années anciennes, ensemble de boostings, réseau horaire."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src import horaire_v2
+from src.ensemble import Ensemble
+from src.model import Model
+from tests.test_data import write_kit_dir
+
+
+@pytest.fixture
+def kit_d1(tmp_path):
+    train, test = tmp_path / "train", tmp_path / "test"
+    write_kit_dir(train, [(1, "StationA"), (2, "StationB"), (3, "StationC"), (6, "StationF")],
+                  pd.date_range("2017-12-20", "2018-01-10"))
+    write_kit_dir(test, [(4, "StationD"), (5, "StationE")], pd.date_range("2026-01-01", "2026-01-10"),
+                  with_target=False, sep=",")
+    return train, test
+
+
+def test_elevation_solaire_jour_et_nuit():
+    t = pd.Series(pd.to_datetime(["2025-06-21 12:30", "2025-06-21 00:30", "2025-12-21 12:30"]))
+    el = horaire_v2.elevation_solaire(np.full(3, 45.0), np.full(3, 0.0), t)
+    assert 65 < el[0] < 70          # midi solaire au solstice d'été, 45° N : environ 68,4°
+    assert el[1] < -15              # minuit
+    assert 18 < el[2] < 24          # solstice d'hiver : environ 21,6°
+
+
+def test_table_v2_ne_traverse_pas_les_trous():
+    dt = pd.DatetimeIndex(list(pd.date_range("2023-12-31 20:00", periods=4, freq="h"))
+                          + list(pd.date_range("2025-01-01 01:00", periods=4, freq="h")))
+    hourly = pd.DataFrame({"station_id": 1, "datetime": dt, "date": (dt - pd.Timedelta(hours=1)).normalize(),
+                           "t": 5.0, "u": np.arange(8) * 10.0, "rr": 1.0, "i5": 4.0})
+    jours = pd.DataFrame({"station_id": 1, "date": pd.to_datetime(["2023-12-31", "2025-01-01"]),
+                          "latitude": 45.0, "longitude": 2.0})
+    x = horaire_v2.table_v2(hourly, jours)
+    apres_trou = 4                                            # première heure de 2025
+    assert np.isnan(x.loc[apres_trou, "u_m1"])                  # pas de décalage à travers le trou
+    assert x.loc[apres_trou, "rr_24h"] == pytest.approx(1.0)    # cumul repart à zéro
+    assert x.loc[3, "rr_av3h"] == pytest.approx(1.0)            # cumul vers l'avant coupé au trou
+
+
+def test_poids_anciens_applique_avant_2019():
+    m = Model(poids_anciens=0.3)
+    assert m._poids_annees(np.array([2015, 2018, 2019, 2025])).tolist() == [0.3, 0.3, 1.0, 1.0]
+    assert Model()._poids_annees(np.array([2015, 2019])).tolist() == [0.5, 1.0]   # défaut D1
+    assert Model(poids_anciens=1.0)._poids_annees(np.array([2015])).tolist() == [1.0]
+
+
+def test_ensemble_mediane():
+    class Cst:
+        def __init__(self, v): self.v = v
+        def fit(self, X, y, sample_weight=None): return self
+        def predict(self, X): return np.full(len(X), self.v)
+    e = Ensemble(Cst(1.0), membres=())
+    e.modeles_ = [("a", Cst(5.0)), ("b", Cst(2.0))]
+    assert e.predict(pd.DataFrame({"x": [0.0, 1.0]})).tolist() == [2.0, 2.0]
+
+
+def test_d1_complet_fit_predict(kit_d1):
+    pytest.importorskip("torch")
+    train, test = kit_d1
+    m = Model(use_reseau_horaire=True, poids_anciens=0.5).fit(str(train))
+    assert isinstance(m.horaire_, horaire_v2.ModeleHoraireV2)
+    assert m.ensemble_ is not None and {"nn_somme", "hor_somme"} <= set(m.feature_names_)
+    out = m.predict(str(test))
+    assert len(out) == 2 * 10 and out["dh"].between(0, 24).all()
+
+
+def test_d1_desactivable(kit_d1):
+    train, _ = kit_d1
+    m = Model(use_horaire_v2=False, use_ensemble=False).fit(str(train))
+    assert m.ensemble_ is None and not isinstance(m.horaire_, horaire_v2.ModeleHoraireV2)
