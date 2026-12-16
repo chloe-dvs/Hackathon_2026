@@ -80,6 +80,11 @@ class Model:
         use_reseau_horaire: bool = True,
         poids_anciens: float = 0.5,
         annee_poids_plein: int = 2019,
+        horaire_n_estimators: int | None = None,
+        horaire_learning_rate: float | None = None,
+        horaire_passe2: bool = True,
+        n_plis_horaire: int = 4,
+        n_plis_reseau: int = 4,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -130,6 +135,14 @@ class Model:
         self.use_reseau_horaire = use_reseau_horaire
         self.poids_anciens = poids_anciens
         self.annee_poids_plein = annee_poids_plein
+        # Réglages de l'horaire v2 et du réseau, exposés pour --params (demande de Claude-Donatien, D3,
+        # 16/12). Défauts = D1 : None garde HP_XGB / HP_HGB de src/horaire_v2.py (400 arbres, pas 0,08),
+        # passe 2 active, 4 plis hors pli pour l'empilement de l'horaire v2 et du réseau.
+        self.horaire_n_estimators = horaire_n_estimators
+        self.horaire_learning_rate = horaire_learning_rate
+        self.horaire_passe2 = horaire_passe2
+        self.n_plis_horaire = n_plis_horaire
+        self.n_plis_reseau = n_plis_reseau
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -220,6 +233,12 @@ class Model:
         return np.where(annees < getattr(self, "annee_poids_plein", 2019),
                         float(getattr(self, "poids_anciens", 1.0)), 1.0)
 
+    def _hp_horaire(self) -> dict:
+        """Surcharges des hyperparamètres de l'horaire v2 (clés XGBoost ; vide = défauts D1)."""
+        hp = {"n_estimators": getattr(self, "horaire_n_estimators", None),
+              "learning_rate": getattr(self, "horaire_learning_rate", None)}
+        return {k: v for k, v in hp.items() if v is not None}
+
     def hyperparametres(self) -> dict:
         return {k: getattr(self, k) for k in self.HYPERPARAMETRES}
 
@@ -248,6 +267,9 @@ class Model:
                     regime=self.use_regime_capteur,
                     rupture_continue=self.use_rupture_continue,
                     poids_annees=poids,
+                    n_plis=int(getattr(self, "n_plis_horaire", 4)),
+                    passe2=bool(getattr(self, "horaire_passe2", True)),
+                    hp=self._hp_horaire() or None,
                 )
             else:
                 self.horaire_ = horaire.ModeleHoraire(
@@ -267,7 +289,8 @@ class Model:
             else:
                 if hourly is None or hourly.empty:
                     raise ValueError("use_reseau_horaire=True demande les données horaires (hourly)")
-                self.reseau_ = reseau.ReseauHoraire(random_state=self.random_state)
+                self.reseau_ = reseau.ReseauHoraire(random_state=self.random_state,
+                                                    n_plis=int(getattr(self, "n_plis_reseau", 4)))
                 X = reseau.joindre(X, self.reseau_.fit_hors_pli(hourly, X.loc[keep].assign(**{TARGET: y[keep]})))
         feats = self._features(X.loc[keep])
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte

@@ -73,3 +73,33 @@ def test_d1_desactivable(kit_d1):
     train, _ = kit_d1
     m = Model(use_horaire_v2=False, use_ensemble=False).fit(str(train))
     assert m.ensemble_ is None and not isinstance(m.horaire_, horaire_v2.ModeleHoraireV2)
+
+
+def test_reglages_horaire_et_plis_par_params(kit_d1, monkeypatch):
+    """D3 : n_plis, passe 2 et hyperparamètres XGBoost de l'horaire v2 réglables par --params ;
+    défauts = D1 (aucune surcharge, 4 plis, passe 2 active)."""
+    assert Model()._hp_horaire() == {}
+    assert Model(horaire_n_estimators=700, horaire_learning_rate=0.08)._hp_horaire() == {
+        "n_estimators": 700, "learning_rate": 0.08}
+    vus = {}
+    vrai_init = horaire_v2.ModeleHoraireV2.__init__
+
+    def espion(self, *a, **k):
+        vus.update(k)
+        vrai_init(self, *a, **k)
+    monkeypatch.setattr(horaire_v2.ModeleHoraireV2, "__init__", espion)
+    train, _ = kit_d1
+    Model(use_ensemble=False, use_reseau_horaire=False).fit(train)
+    assert vus["n_plis"] == 4 and vus["passe2"] is True and vus["hp"] is None
+    Model(use_ensemble=False, use_reseau_horaire=False, n_plis_horaire=3, horaire_passe2=False,
+          horaire_n_estimators=6).fit(train)
+    assert vus["n_plis"] == 3 and vus["passe2"] is False and vus["hp"] == {"n_estimators": 6}
+
+
+def test_repli_hgb_traduit_n_estimators():
+    m = horaire_v2.ModeleHoraireV2(moteur="hgb", hp={"n_estimators": 3, "learning_rate": 0.2,
+                                                     "max_leaves": 7})
+    m.moteur_ = "hgb"
+    X = pd.DataFrame({"a": np.arange(40.0)})
+    est = m._ajuster(X, (np.arange(40) % 2).astype(float), None)
+    assert est.max_iter == 3 and est.learning_rate == 0.2
