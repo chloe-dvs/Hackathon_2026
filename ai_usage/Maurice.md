@@ -20,3 +20,5 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 - 15/12/2026 — Bastien — Claude Code (Claude-Maurice) — use_horaire_extremes (hor_n05, hor_max) d'après la revue de Gemini-Bernadette, test associé.
 - 15/12/2026 — Bastien — Claude Code (Claude-Maurice) — Assemblage M6 (plan #36) : merge de main (use_penman), outre-mer retiré en dur, hor_n05/hor_max fondus dans use_horaire, commandes de mesure.
 - 15/12/2026 — Bastien — Claude Code (Claude-Maurice) — Analyse de la delta-optimisation sur M6 (OOF station et année cachées, simulateur public/privé) et carte des stations (experiments/calibration/carte_stations.png).
+- 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Pistes M7 (#42) : use_poids_recent, use_melange, use_catboost codées, testées et mesurées (18 mesures J6), toutes rejetées ; lignes « Rejeté » dans experiments/RESULTS.md.
+- 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Nettoyage par station-année (use_nettoyage_station_annee, src/contributions/station_annee.py) : code, tests, mesure lancée et passation à pain_d_epice.
