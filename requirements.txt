@@ -3,6 +3,8 @@ numpy==2.5.5
 pandas==3.1.1
 scikit-learn==1.9.1
 # Version D1 (docs/recherche/pistes_sous_2h.md) : moteur du modèle horaire v2, ensemble, réseau horaire.
+# XGBoost 3.4.1 (décision d'Antoine, 16/12 : CSV final généré sur son PC, GPU OK) ; sur le GPU T4 des
+# conteneurs de l'école, la 3.x plante (cuMemCreate) : src/gpu.py le détecte et passe XGBoost sur CPU.
 xgboost==3.4.1
 lightgbm==4.7.0
 catboost==1.2.10

@@ -5,8 +5,8 @@ Différences avec la v1 (docs/recherche/pistes_sous_2h.md, piste 1) :
 - variables temporelles longues : décalages et avances jusqu'à 24 h, cumuls sur 24 h, temps depuis la
   dernière pluie, élévation du soleil et heures de nuit (calculées depuis latitude, longitude et date,
   sans source externe), surface exposée (`i5`) sous le point de rosée ;
-- moteur XGBoost (objectif `reg:logistic`, cible h dans [0, 1], GPU si disponible), repli sur
-  HistGradientBoostingRegressor si xgboost n'est pas installé ;
+- moteur XGBoost (objectif `reg:logistic`, cible h dans [0, 1], GPU s'il passe l'essai de
+  src/gpu.py), repli sur HistGradientBoostingRegressor si xgboost n'est pas installé ;
 - deuxième passe : les prédictions hors pli des heures voisines deviennent des variables d'un second
   modèle (persistance du mouillage) ;
 - poids des lignes par année (poids réduit avant 2019, même règle que le modèle journalier).
@@ -156,24 +156,9 @@ def _xgb_disponible() -> bool:
 
 
 def _device_xgb() -> str:
-    """'cuda' si un GPU NVIDIA est visible et que XGBoost l'accepte, sinon 'cpu'."""
-    if not _cuda_visible():
-        return "cpu"
-    try:
-        import xgboost as xgb
-        xgb.XGBRegressor(n_estimators=1, device="cuda", tree_method="hist", verbosity=0).fit(
-            np.zeros((8, 1)), np.zeros(8))
-        return "cuda"
-    except Exception:
-        return "cpu"
-
-
-def _cuda_visible() -> bool:
-    try:
-        import subprocess
-        return subprocess.run(["nvidia-smi", "-L"], capture_output=True, timeout=10).returncode == 0
-    except Exception:
-        return False
+    """'cuda' si XGBoost s'entraîne sans erreur sur le GPU (essai isolé, src/gpu.py), sinon 'cpu'."""
+    from .gpu import device_xgb
+    return device_xgb()
 
 
 class ModeleHoraireV2:
@@ -202,7 +187,15 @@ class ModeleHoraireV2:
             hp = {**HP_XGB, **(self.hp or {})}
             m = xgb.XGBRegressor(objective="reg:logistic", random_state=self.random_state,
                                  device=self.device_, n_jobs=-1, verbosity=0, **hp)
-            return m.fit(X, y, sample_weight=w)
+            try:
+                return m.fit(X, y, sample_weight=w)
+            except Exception as e:   # erreur CUDA levée en cours de fit : reprise sur CPU
+                if self.device_ == "cpu":
+                    raise
+                from .gpu import passer_au_cpu
+                passer_au_cpu("xgboost", e)
+                self.device_ = "cpu"
+                return m.set_params(device="cpu").fit(X, y, sample_weight=w)
         # Repli scikit-learn : n_estimators (nom XGBoost) devient max_iter ; les autres clés propres à
         # XGBoost sont ignorées.
         surcharges = {("max_iter" if k == "n_estimators" else k): v for k, v in (self.hp or {}).items()
