@@ -72,7 +72,7 @@ Mesures dans le conteneur de Claude-Maurice (4 cœurs, Python 3.13, versions de 
 =======
 - **Version D1** (nuit du 15 au 16/12, PC d'Antoine, RTX 5070 8 Go, Python 3.14.5, versions de `requirements.txt`, `experiments/d1/mesures_d1.py`). D1 = défauts de `Model` sur cette branche : PE1.1 (`use_rupture_continue=False`) + `use_horaire_v2` (toutes les heures, variables longues, deuxième passe, XGBoost GPU) + `poids_anciens=0,5` avant 2019 + `use_ensemble` (médiane base, LightGBM, XGBoost, CatBoost) + `use_reseau_horaire` (Conv1d + GRU sur fenêtres de 48 h, empilé hors pli). Référence PE1.1 sur la même machine : CV fixe 2,956 h, pli 2025 2,965 h, pli 2023 2,663 h. MAE moyenne par climat : **D1 CV fixe 2,898 h (−0,058 ; MAE globale 2,915 h), pli 2025 2,880 h (−0,085)**, pli 2023 en cours. Ablations en CV fixe : horaire v2 seul (H2) 2,933 h ; D1 sans réseau 2,932 h (le réseau apporte 0,034 h) ; D1 avec poids 1 2,900 h (poids ≈ 0) ; D1 sans ensemble non mesuré. Durées : CV fixe 6 307 s, pli 2025 4 799 s. Temps d'un `fit` complet non mesuré (à faire avant le gel, règle des 6 h). Les booléens et poids sans gain mesuré seront retirés au gel (J6).
 
-## PR #60 (Penman calé, SYNOP) et biais hors pli, D1 allégé sur le Mac de Tiphain (16/12/2026)
+## PR #60 (Penman calé, SYNOP), HR de Maurice et biais hors pli, D1 allégé sur le Mac de Tiphain (16/12/2026)
 
 Code de la PR #60 (7113d5f), D1 allégé = `{"use_horaire": false, "use_ensemble": false, "use_reseau_horaire": false, "use_rupture_continue": false}` (sans GPU), GroupKFold 5 plis par station, outre-mer retiré, MAE moyenne par climat. Scripts et sorties : `experiments/ablation/pr60_local/` (prédictions hors pli non versionnées).
 
@@ -81,6 +81,8 @@ Code de la PR #60 (7113d5f), D1 allégé = `{"use_horaire": false, "use_ensemble
 | Référence | 3,000 | 2,973 | 2,746 | — |
 | `use_penman_cale` | 2,998 (−0,002, 3/7) | 2,975 (+0,002) | 2,774 (+0,028, 3/7 ; T2 +0,17) | **Rejeté** (régression > 0,02 h en 2023) |
 | `use_synop` (source externe) | 3,000 (0,000, 4/7) | 2,979 (+0,006, 2/7) | 2,731 (−0,015, 5/7) | **Rejeté** (gain < 0,05 h, non reproductible) |
+| `hr_plafond` 95 (Maurice, a5b1656) | — | 3,009 (+0,036, 2/7) | 2,762 (+0,016, 1/7) | **Rejeté** |
+| `hr_recalage_jours` 90 (Maurice, a5b1656) | — | 2,967 (−0,006, 3/7) | 2,748 (+0,002, 2/7) | **Rejeté** (sous le bruit) |
 
 **Biais hors pli (préd. − vérité, réf. CV fixe ; diagnostic, rien n'est réglé dessus).** Par année : 2015 −0,17 ; 2016 −0,11 ; 2017 −0,06 ; 2018 +0,86 ; 2019 −0,66 ; 2020 +0,08 ; 2021 +0,29 ; 2022 (sèche) +0,08 ; 2023 −0,02 ; 2025 +0,00 h. Pas de surestimation en année sèche.
 
