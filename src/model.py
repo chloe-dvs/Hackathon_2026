@@ -259,10 +259,16 @@ class Model:
         self.reseau_ = None
         if getattr(self, "use_reseau_horaire", False):
             from . import reseau
-            if hourly is None or hourly.empty:
-                raise ValueError("use_reseau_horaire=True demande les données horaires (hourly)")
-            self.reseau_ = reseau.ReseauHoraire(random_state=self.random_state)
-            X = reseau.joindre(X, self.reseau_.fit_hors_pli(hourly, X.loc[keep].assign(**{TARGET: y[keep]})))
+            try:
+                reseau._torch()
+            except ImportError:
+                # Sans torch, le réseau est sauté (comme un membre d'ensemble dont la bibliothèque manque).
+                warnings.warn("use_reseau_horaire=True mais torch est absent : réseau horaire sauté")
+            else:
+                if hourly is None or hourly.empty:
+                    raise ValueError("use_reseau_horaire=True demande les données horaires (hourly)")
+                self.reseau_ = reseau.ReseauHoraire(random_state=self.random_state)
+                X = reseau.joindre(X, self.reseau_.fit_hors_pli(hourly, X.loc[keep].assign(**{TARGET: y[keep]})))
         feats = self._features(X.loc[keep])
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
         # (cas d'une variable absente de toutes les stations d'un pli).
