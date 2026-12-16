@@ -11,7 +11,8 @@ Comme la famille horaire (src/horaire.py) : les variables des jours d'entraînem
 journalier viennent de prédictions hors pli (GroupKFold par station) ; le réseau final, appris sur
 tous les jours d'entraînement, ne sert qu'aux jours à prédire. Normalisation apprise dans fit.
 Latitude et longitude ne sont pas données au réseau (éviter de mémoriser les stations).
-Demande `torch` ; GPU utilisé s'il est disponible (docs/recherche/pistes_sous_2h.md, piste 2).
+Demande `torch` ; GPU utilisé s'il passe l'essai de src/gpu.py (docs/recherche/pistes_sous_2h.md,
+piste 2).
 """
 
 from __future__ import annotations
@@ -142,10 +143,21 @@ class ReseauHoraire:
         return np.concatenate([Z, manque], axis=2).astype("float32")
 
     def _entrainer(self, Z: np.ndarray, dh: np.ndarray, H: np.ndarray):
+        """Entraîne sur self.device_ ; une erreur CUDA en cours de route fait reprendre sur CPU."""
+        try:
+            return self._entrainer_sur(Z, dh, H, self.device_)
+        except Exception as e:   # erreurs CUDA de torch (noyau absent, mémoire, pilote)
+            if self.device_ == "cpu":
+                raise
+            from .gpu import passer_au_cpu
+            passer_au_cpu("torch", e)
+            self.device_ = "cpu"
+            return self._entrainer_sur(Z, dh, H, "cpu")
+
+    def _entrainer_sur(self, Z: np.ndarray, dh: np.ndarray, H: np.ndarray, dev: str):
         torch = _torch()
         torch.manual_seed(self.random_state)
         rng = np.random.default_rng(self.random_state)
-        dev = self.device_
         net = _module(torch, Z.shape[2], self.hp["largeur"]).to(dev)
         opt = torch.optim.AdamW(net.parameters(), lr=self.hp["lr"], weight_decay=self.hp["decroissance"])
         n, lot = len(Z), self.hp["lot"]
@@ -176,9 +188,10 @@ class ReseauHoraire:
     def _predire(self, net, Z: np.ndarray) -> np.ndarray:
         torch = _torch()
         out = []
+        dev = next(net.parameters()).device   # celui de l'entraînement (repli CPU éventuel)
         with torch.no_grad():
             for i in range(0, len(Z), 4096):
-                out.append(torch.sigmoid(net(torch.from_numpy(Z[i:i + 4096]).to(self.device_))).cpu().numpy())
+                out.append(torch.sigmoid(net(torch.from_numpy(Z[i:i + 4096]).to(dev))).cpu().numpy())
         return np.concatenate(out) if out else np.zeros((0, 24), dtype="float32")
 
     @staticmethod
@@ -187,8 +200,9 @@ class ReseauHoraire:
         return pd.DataFrame({"nn_somme": p.sum(axis=1), "nn_n05": (p > 0.5).sum(axis=1)}, index=idx)
 
     def fit_hors_pli(self, hourly: pd.DataFrame, jours: pd.DataFrame) -> pd.DataFrame:
-        torch = _torch()
-        self.device_ = "cuda" if torch.cuda.is_available() else "cpu"
+        _torch()
+        from .gpu import device_torch
+        self.device_ = device_torch()   # GPU seulement s'il passe l'essai isolé de src/gpu.py
         jours = jours.reset_index(drop=True)
         X, H = fenetres(hourly, jours, self.regime, self.rupture_continue)
         dh = pd.to_numeric(jours[TARGET], errors="coerce").to_numpy(float) if TARGET in jours \
