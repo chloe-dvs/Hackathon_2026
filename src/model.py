@@ -30,7 +30,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
 from . import horaire, horaire_v2
 from .ensemble import Ensemble
-from .contributions import nettoyage, station_annee
+from .contributions import nettoyage
 from .contributions.deux_temps import CLASSIFIEUR_REGULARISE, DeuxTemps
 from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime, bloc_rupture_continue
 from .rules import assert_training_allowed
@@ -78,7 +78,6 @@ class Model:
         use_horaire_v2: bool = True,
         use_ensemble: bool = True,
         use_reseau_horaire: bool = True,
-        use_nettoyage_station_annee: bool = True,
         poids_anciens: float = 0.5,
         annee_poids_plein: int = 2019,
         date_col: str = "date",
@@ -126,9 +125,6 @@ class Model:
         # - use_reseau_horaire : réseau séquentiel horaire empilé comme variable (src/reseau.py) ;
         # - poids_anciens : poids des jours d'entraînement avant annee_poids_plein (régime ancien des
         #   capteurs) dans les modèles journalier et horaire v2 ; 1,0 = aucun changement. Réglage.
-        # Nettoyage par station-année (src/contributions/station_annee.py, Claude-Maurice, 16/12) :
-        # station-années dont la médiane des résidus hors pli dépasse 3 h retirées de l'entraînement.
-        self.use_nettoyage_station_annee = use_nettoyage_station_annee
         self.use_horaire_v2 = use_horaire_v2
         self.use_ensemble = use_ensemble
         self.use_reseau_horaire = use_reseau_horaire
@@ -224,20 +220,6 @@ class Model:
         return np.where(annees < getattr(self, "annee_poids_plein", 2019),
                         float(getattr(self, "poids_anciens", 1.0)), 1.0)
 
-    def _poids_station_annee(self, X: pd.DataFrame, y: pd.Series, weights: pd.Series,
-                             keep: pd.Series) -> pd.Series:
-        """Poids des station-années jugées défaillantes (résidus hors pli d'un modèle léger)."""
-        Xk = X.loc[keep]
-        feats = self._features(Xk)
-        feats = feats.loc[:, feats.notna().any()]
-        stations = Xk["station_id"].to_numpy()
-        w = weights[keep].to_numpy()
-        r = station_annee.residus_hors_pli(feats, y[keep].to_numpy(), stations,
-                                           None if (w == 1).all() else w, self.random_state)
-        annees = pd.to_datetime(Xk[self.date_col]).dt.year.to_numpy()
-        p, self.station_annee_ = station_annee.poids_station_annee(r, stations, annees)
-        return pd.Series(1.0, index=X.index).where(~keep, pd.Series(p, index=Xk.index)).fillna(1.0)
-
     def hyperparametres(self) -> dict:
         return {k: getattr(self, k) for k in self.HYPERPARAMETRES}
 
@@ -255,10 +237,6 @@ class Model:
         # de 3 à 4 h (choix de Bastien, mesure dans RESULTS.md). Elles restent prédites par predict.
         if "longitude" in X.columns:
             keep &= ~(pd.to_numeric(X["longitude"], errors="coerce") < OUTREMER_MAX_LONGITUDE)
-        self.station_annee_ = None
-        if getattr(self, "use_nettoyage_station_annee", False):
-            weights = weights * self._poids_station_annee(X, y, weights, keep)
-            keep &= weights > 0
         self.horaire_ = None
         if self.use_horaire:   # use_horaire_v2 choisit la version (v2 par défaut, D1)
             if hourly is None or hourly.empty:
