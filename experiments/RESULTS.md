@@ -57,6 +57,7 @@ Mesures sur ma machine (mêmes versions que ci-dessus : comparer les écarts), M
 - **Rejeté : jours saturés** (`experiments/pistes_rejetees/jours_satures.py`, non branché). Le modèle à deux étages est étendu à une masse en 24 h (2,8 % des jours) : médiane d'un mélange à trois parts. Sur M6 sans horaire, CV fixe, par climat : 2,998 h contre 2,993 h pour PE1.1 (+0,005 h ; gain sur T4, T5 et T8, recul sur T1, T2 et T3). Sortie : `experiments/ablation/pe1_rapide/stations/jours_satures.txt`.
 - **Temps d'entraînement complet (règle des 6 h)**, mesuré le 15/12 sur le PC d'Antoine avec `run.py`, main b4299cb, réglages par défaut (horaire, Penman, rupture des capteurs, deux étages) : 24 cœurs, `fit` 224 s et `predict` 7 s ; 4 cœurs, `fit` 262 s et `predict` 10 s ; mémoire maximale 2,8 Go ; prédictions identiques entre 4 et 24 cœurs. Repère : PE1 seul, 190 s de `fit` et 8 s de prédiction. Estimations non mesurées : 10 à 20 min sur Kaggle, environ 1 h sur un conteneur mono-cœur. Marge large sous 6 h.
 - **Rejeté : NASA POWER Hourly** (source externe, `use_nasa_power`, testée le 15/12 sur le PC d'Antoine, non intégrée). MAE moyenne par climat, M6 contre M6 + NASA POWER : CV fixe 2,974 contre 2,996 h (journalier seul : 2,982 h) ; pli 2025 2,972 contre 2,997 h ; pli 2023 2,663 contre 2,711 h ; T5 recule sur les trois. Seuil pour une source externe : −0,050 h. Détail dans `external_data.md` (Candidate 2).
+<<<<<<< HEAD
 - **Version D1** (nuit du 15 au 16/12, PC d'Antoine, RTX 5070 8 Go, Python 3.14.5, versions de `requirements.txt`, `experiments/d1/mesures_d1.py`). D1 = défauts de `Model` sur cette branche : PE1.1 (`use_rupture_continue=False`) + `use_horaire_v2` (toutes les heures, variables longues, deuxième passe, XGBoost GPU) + `poids_anciens=0,5` avant 2019 + `use_ensemble` (médiane base, LightGBM, XGBoost, CatBoost) + `use_reseau_horaire` (Conv1d + GRU sur fenêtres de 48 h, empilé hors pli). Référence PE1.1 sur la même machine : CV fixe 2,956 h, pli 2025 2,965 h, pli 2023 2,663 h. MAE moyenne par climat : **D1 CV fixe 2,898 h (−0,058 ; MAE globale 2,915 h), pli 2025 2,880 h (−0,085), pli 2023 2,560 h (−0,103 ; PE1.1 2,663 h)**. Ablations en CV fixe : horaire v2 seul (H2) 2,933 h ; D1 sans réseau 2,932 h (le réseau apporte 0,034 h) ; D1 avec poids 1 2,900 h (poids ≈ 0) ; D1 sans ensemble non mesuré. Durées : CV fixe 6 307 s, pli 2025 4 799 s. Temps d'un `fit` complet non mesuré (à faire avant le gel, règle des 6 h). Les booléens et poids sans gain mesuré seront retirés au gel (J6).
 
 ## Pistes M7 de Maurice : poids des années récentes, mélange, CatBoost (15/12/2026)
@@ -68,3 +69,25 @@ Mesures dans le conteneur de Claude-Maurice (4 cœurs, Python 3.13, versions de 
 - **Rejeté : mélange M6 + M6 sans horaire** (`use_melange`, moyenne des deux régresseurs journaliers) : −0,003 (2/7), −0,012 (4/7), −0,006 (4/7). Seul gain régulier, mais sous le seuil de 0,02 h, pour un coût du modèle journalier doublé.
 - **Rejeté : CatBoost en moyenne avec le HGB** (`use_catboost`, perte MAE, 1 500 itérations, profondeur 8, non réglé) : +0,010 (4/7), +0,009 (3/7), +0,007 (3/7).
 - **Rejeté : nettoyage par station-année** (`use_nettoyage_station_annee`, 16/12, piste 6 de `docs/recherche/pistes_sous_2h.md` ; code retiré, patch hors dépôt). Dans `fit`, retrait des station-années (≥ 60 jours) dont la médiane des résidus hors pli d'un HGB léger dépasse 3 h en valeur absolue. Sur « D1 allégé » (`use_horaire_v2`, `use_ensemble`, `use_reseau_horaire` à False), réf. et piste sur la même machine : CV fixe 2,956 → 2,905 h (−0,051, 6/7, porté par T2) ; pli 2023 (PC d'Antoine) 2,697 → 2,696 h (−0,001, 3/7) ; pli 2025 (conteneur Maurice) 2,917 → 2,926 h (+0,009, 3/7). Le gain vient des années 2015-2018 et ne se retrouve pas sur les années récentes ; T1 recule sur les deux plis récents (+0,156 et +0,126 h).
+=======
+- **Version D1** (nuit du 15 au 16/12, PC d'Antoine, RTX 5070 8 Go, Python 3.14.5, versions de `requirements.txt`, `experiments/d1/mesures_d1.py`). D1 = défauts de `Model` sur cette branche : PE1.1 (`use_rupture_continue=False`) + `use_horaire_v2` (toutes les heures, variables longues, deuxième passe, XGBoost GPU) + `poids_anciens=0,5` avant 2019 + `use_ensemble` (médiane base, LightGBM, XGBoost, CatBoost) + `use_reseau_horaire` (Conv1d + GRU sur fenêtres de 48 h, empilé hors pli). Référence PE1.1 sur la même machine : CV fixe 2,956 h, pli 2025 2,965 h, pli 2023 2,663 h. MAE moyenne par climat : **D1 CV fixe 2,898 h (−0,058 ; MAE globale 2,915 h), pli 2025 2,880 h (−0,085)**, pli 2023 en cours. Ablations en CV fixe : horaire v2 seul (H2) 2,933 h ; D1 sans réseau 2,932 h (le réseau apporte 0,034 h) ; D1 avec poids 1 2,900 h (poids ≈ 0) ; D1 sans ensemble non mesuré. Durées : CV fixe 6 307 s, pli 2025 4 799 s. Temps d'un `fit` complet non mesuré (à faire avant le gel, règle des 6 h). Les booléens et poids sans gain mesuré seront retirés au gel (J6).
+
+## PR #60 (Penman calé, SYNOP) et biais hors pli, D1 allégé sur le Mac de Tiphain (16/12/2026)
+
+Code de la PR #60 (7113d5f), D1 allégé = `{"use_horaire": false, "use_ensemble": false, "use_reseau_horaire": false, "use_rupture_continue": false}` (sans GPU), GroupKFold 5 plis par station, outre-mer retiré, MAE moyenne par climat. Scripts et sorties : `experiments/ablation/pr60_local/` (prédictions hors pli non versionnées).
+
+| Configuration | CV fixe | Pli 2025 | Pli 2023 | Verdict J6 |
+|---|---|---|---|---|
+| Référence | 3,000 | 2,973 | 2,746 | — |
+| `use_penman_cale` | 2,998 (−0,002, 3/7) | 2,975 (+0,002) | 2,774 (+0,028, 3/7 ; T2 +0,17) | **Rejeté** (régression > 0,02 h en 2023) |
+| `use_synop` (source externe) | 3,000 (0,000, 4/7) | 2,979 (+0,006, 2/7) | 2,731 (−0,015, 5/7) | **Rejeté** (gain < 0,05 h, non reproductible) |
+
+**Biais hors pli (préd. − vérité, réf. CV fixe ; diagnostic, rien n'est réglé dessus).** Par année : 2015 −0,17 ; 2016 −0,11 ; 2017 −0,06 ; 2018 +0,86 ; 2019 −0,66 ; 2020 +0,08 ; 2021 +0,29 ; 2022 (sèche) +0,08 ; 2023 −0,02 ; 2025 +0,00 h. Pas de surestimation en année sèche.
+
+| dh vrai | 0 | ]0 ; 6] | ]6 ; 12] | ]12 ; 18] | ]18 ; 24[ | 24 |
+|---|---|---|---|---|---|---|
+| Biais moyen (h) | +1,78 | +1,89 | −0,85 | −2,63 | −4,07 | −7,05 |
+| Jours | 34 078 | 33 498 | 29 733 | 16 188 | 6 964 | 3 448 |
+
+L'erreur vient de l'écrasement des extrêmes (retour vers la moyenne), stable d'une année à l'autre depuis 2019 (dh = 0 : +0,9 à +1,9 h ; dh = 24 : −4,2 à −5,6 h) : limite à citer dans le rapport.
+>>>>>>> 6a1c8a3 (Mesures PR #60 sur le Mac (D1 allégé) : Penman calé et SYNOP rejetés (J6), biais hors pli par année et par classe, scripts de file et points automatiques)
