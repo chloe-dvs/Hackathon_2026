@@ -32,7 +32,7 @@ from . import horaire, horaire_v2
 from .ensemble import Ensemble
 from .contributions import nettoyage
 from .contributions.deux_temps import CLASSIFIEUR_REGULARISE, DeuxTemps
-from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime, bloc_rupture_continue
+from .features import BLOCS, BLOCS_PHYSIQUES, bloc_glissant, bloc_regime, bloc_rupture_continue
 from .rules import assert_training_allowed
 
 MAX_HOURS = 24.0
@@ -73,6 +73,7 @@ class Model:
         use_penman: bool = True,
         use_regime_capteur: bool = True,
         use_rupture_continue: bool = True,
+        use_glissant: bool = True,
         use_deux_etages: bool = True,
         pe1_classifieur_regularise: bool = False,
         use_horaire_v2: bool = True,
@@ -112,6 +113,10 @@ class Model:
         # Courbe continue globale de bascule du réseau INRAE sur 2017-2019 (src/features/regime.py,
         # Gemini-Bernadette, M6.1) : vaut 1,0 dès 2020 et en 2024/2026, aucune date par station.
         self.use_rupture_continue = use_rupture_continue
+        # Variables glissantes causales 7 j / 30 j par station (src/features/glissant.py,
+        # Gemini-Bernadette, piste n°7) : auto-calibration hygromètre p99, anomalie radiative,
+        # mémoire hydrique locale. Calcul déterministe sur les seules entrées passées.
+        self.use_glissant = use_glissant
         # Modèle à deux étages (src/contributions/deux_temps.py, Claude-pain_d_epice, piste M7 #42) :
         # P(dh > 0) puis régressions quantiles de dh sachant dh > 0 ; prédiction = médiane du mélange,
         # optimale pour la MAE. Mêmes hyperparamètres que le régresseur simple qu'il remplace.
@@ -158,6 +163,7 @@ class Model:
         ("use_penman", BLOCS_PHYSIQUES["penman"]),
         ("use_regime_capteur", bloc_regime),
         ("use_rupture_continue", bloc_rupture_continue),
+        ("use_glissant", bloc_glissant),
     ]
 
     def _blocks(self) -> list:
