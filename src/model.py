@@ -93,6 +93,7 @@ class Model:
         horaire_n_estimators: int | None = None,
         horaire_learning_rate: float | None = None,
         horaire_passe2: bool = True,
+        horaire_gel: bool = False,
         n_plis_horaire: int = 4,
         n_plis_reseau: int = 4,
         hr_plafond: float | None = None,
@@ -160,6 +161,9 @@ class Model:
         self.horaire_n_estimators = horaire_n_estimators
         self.horaire_learning_rate = horaire_learning_rate
         self.horaire_passe2 = horaire_passe2
+        # Indicatrices horaires de gel et de givre dans l'horaire v2 (t <= 0, i5 <= 0, givre probable),
+        # proposées par pain_d_epice le 16/12 : le capteur compte mal la glace. False = D1.
+        self.horaire_gel = horaire_gel
         self.n_plis_horaire = n_plis_horaire
         self.n_plis_reseau = n_plis_reseau
         # Écrêtage de l'humidité relative (réglage D3, accord d'Antoine 16/12) : si non None, u horaire
@@ -343,6 +347,7 @@ class Model:
                     poids_annees=poids,
                     n_plis=int(getattr(self, "n_plis_horaire", 4)),
                     passe2=bool(getattr(self, "horaire_passe2", True)),
+                    gel=bool(getattr(self, "horaire_gel", False)),
                     hp=self._hp_horaire() or None,
                 )
             else:
