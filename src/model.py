@@ -20,6 +20,7 @@ Règles :
 
 from __future__ import annotations
 
+import inspect
 import time
 import warnings
 
@@ -95,6 +96,7 @@ class Model:
         n_plis_horaire: int = 4,
         n_plis_reseau: int = 4,
         hr_plafond: float | None = None,
+        n_graines: int = 1,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -166,6 +168,11 @@ class Model:
         # stable ; écrêter rend les variables insensibles à cette saturation qui disparaît. Transformation
         # fixe, rien n'est appris. None = D1.
         self.hr_plafond = hr_plafond
+        # Moyenne de graines (réglage D3, demande d'Antoine 16/12) : n_graines modèles complets entraînés
+        # avec random_state, random_state + 1, ... (tirages de XGBoost, du réseau, des boostings), et
+        # prédiction = moyenne de leurs prédictions. Lisse l'écart dû au tirage ; temps de fit x n_graines.
+        # 1 = un seul modèle (D1, D2).
+        self.n_graines = n_graines
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -290,7 +297,21 @@ class Model:
     def hyperparametres(self) -> dict:
         return {k: getattr(self, k) for k in self.HYPERPARAMETRES}
 
+    def _params_init(self) -> dict:
+        """Paramètres du constructeur, avec leurs valeurs actuelles."""
+        noms = [n for n in inspect.signature(type(self).__init__).parameters if n != "self"]
+        return {n: getattr(self, n) for n in noms if hasattr(self, n)}
+
     def fit_frame(self, X: pd.DataFrame, y, hourly: pd.DataFrame | None = None) -> "Model":
+        self.graines_ = None
+        if int(getattr(self, "n_graines", 1)) > 1:
+            # Un modèle complet par graine, tous appris sur les mêmes données de fit.
+            base = {**self._params_init(), "n_graines": 1}
+            self.graines_ = [
+                type(self)(**{**base, "random_state": self.random_state + k}).fit_frame(X, y, hourly=hourly)
+                for k in range(int(self.n_graines))
+            ]
+            return self
         start = time.time()
         assert_training_allowed(X, self.date_col, self.station_name_col)
         y = pd.Series(np.asarray(y, dtype=float), index=X.index)
@@ -371,6 +392,8 @@ class Model:
         return self
 
     def predict_frame(self, X: pd.DataFrame, hourly: pd.DataFrame | None = None) -> np.ndarray:
+        if getattr(self, "graines_", None):
+            return np.mean([m.predict_frame(X, hourly=hourly) for m in self.graines_], axis=0)
         if self.horaire_ is not None:
             if hourly is None or hourly.empty:
                 raise ValueError("use_horaire=True demande les données horaires (hourly)")

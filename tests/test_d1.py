@@ -117,3 +117,15 @@ def test_hr_plafond_ecrete_u_et_defaut_inchange(kit_d1):
     train, test = kit_d1
     pred = Model(hr_plafond=95, use_ensemble=False, use_reseau_horaire=False).fit(train).predict(test)
     assert pred["dh"].between(0, 24).all()
+
+
+def test_moyenne_de_graines(kit_d1):
+    train, test = kit_d1
+    params = dict(use_reseau_horaire=False, use_ensemble=False)
+    m = Model(n_graines=3, random_state=7, **params).fit(str(train))
+    assert [g.random_state for g in m.graines_] == [7, 8, 9]
+    assert all(g.n_graines == 1 and g.graines_ is None for g in m.graines_)
+    out = m.predict(str(test))
+    seules = [g.predict(str(test))["dh"].to_numpy() for g in m.graines_]
+    np.testing.assert_allclose(out["dh"].to_numpy(), np.mean(seules, axis=0))
+    assert Model(**params).fit(str(train)).graines_ is None    # défaut : un seul modèle
