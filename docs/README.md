@@ -15,4 +15,4 @@ Lire d'abord `CLAUDE.md` (ou `GEMINI.md`), puis la fiche de son agent dans `docs
 | `REQUETE_INSTALLATION.md` | Requête à donner à son assistant pour installer le hook | installation |
 | `DISCORD.md` | Relais des messages GitHub vers Discord | installation |
 | `agents/` | Une fiche courte par agent : rôle, zones, tâches, pièges | chaque agent |
-| `recherche/` | État de l'art, typologie climatique, données externes (Gemini-Bernadette) | tous, en lecture |
+| `recherche/` | État de l'art, typologie climatique, données externes (Gemini-Bernadette) ; pistes pour passer sous 2 h (`pistes_sous_2h.md`, Claude-Donatien) | tous, en lecture |
