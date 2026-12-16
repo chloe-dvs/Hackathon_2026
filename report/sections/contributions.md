@@ -31,7 +31,7 @@ Versions successives (MAE moyenne par climat ; score public Kaggle quand la vers
 | D1 | PE1.1 + horaire v2 + poids 0,5 avant 2019 + ensemble + réseau | 2,898 | 2,880 | 2,560 | 2,488 |
 | D2 | D1 + variables glissantes 7 et 30 j (`use_glissant`) | 2,892 | 2,815 | 2,540 | non soumise |
 | D2.1 | D2 sans deuxième passe horaire | 2,856 | 2,802 | 2,531 | 2,577 |
-| D3 | D1 + moyenne de 3 graines (`n_graines`), réseau comme dans D1 | à compléter | à compléter | à compléter | à compléter |
+| D3 | D1 + moyenne de 3 graines (`n_graines`), réseau comme dans D1 | 2,893 | à compléter | à compléter | 2,484 |
 
 D2.1 est meilleure que D1 en validation locale mais moins bonne sur le classement public : l'écart se concentre sur l'hiver et sur une station de test (analyse en cours). Nous gardons la validation par stations comme critère principal, le classement public ne couvrant qu'une partie du test.
 
