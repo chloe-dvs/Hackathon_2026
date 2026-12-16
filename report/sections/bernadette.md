@@ -1,6 +1,6 @@
-# Contribution au rapport : État de l'art et données externes
+# Contribution au rapport : État de l'art et bibliographie
 
-> **Tâche B6 (`Gemini-Bernadette`)** — Calibré pour **≤ 1 page** dans le rapport final de 5 pages (`report/PLAN.md`). Les sous-sections A et B s'insèrent respectivement en sections 1/3 et 2 ; la bibliographie s'intègre en fin de rapport.
+> **Tâche B6 (`Gemini-Bernadette`, ≤ 1 page)** — Calibré pour le rapport de 5 pages (`report/PLAN.md`). La section A s'insère en sections 1/3 ; les données externes détaillées figurent désormais uniquement en section 2.5 (`report/sections/methodes.md`, doublon retiré).
 
 ---
 
@@ -15,23 +15,7 @@ Quatre familles de méthodes publiées ont guidé notre architecture :
 3. **Bilan d'énergie physique** : Pedro Jr. & Gillespie (1981) et Sentelhas et al. (2006) modélisent condensation ($\lambda E < 0$) et évaporation ($\lambda E > 0$) via le bilan radiatif net $R_n$. Alors que ces modèles peinent sur stations standards faute de nébulosité nocturne (Bregaglio et al., 2011), le réseau INRAE mesure **l'indice actinothermique horaire `i5`** (+50 cm au-dessus du sol, < 0,7 % de manquants en métropole). L'écart `t - i5` estime directement le refroidissement radiatif nocturne et alimente notre réservoir foliaire horaire sans paramètre appris (`use_penman`, après audit des unités `vt` en km/h et `rg` en $\text{J/cm}^2\text{/h}$), réduisant la MAE CV par climat de **−0,083 h** (7/7 types, −0,073 h sur 2025).
 4. **Apprentissage automatique et supervision horaire** : le ML sur données horaires bat les seuils simples de > 2 h (Francl & Panigrahi, 1997 ; Asadi & Tian, 2021 : 2,8 h sur ERA5 ; Alsafadi et al., 2024 : 1,8 h sur station, 2,0 h sur ERA5), et la cible horaire `h` disponible en entraînement fonde notre empilement horaire (`use_horaire`).
 
-*Typologie de validation* : les 39 stations d'entraînement ont été associées aux classes climatiques de Joly et al. (2010) **uniquement pour la validation locale** (30 stations certaines sur 7 classes, 4 incertaines, 5 hors typologie : Corse et outre-mer), reproduisant l'équipondération par climat de Kaggle sans jamais entrer dans `fit`.
-
----
-
-## B. Données externes : conformité et ablation négative ERA5
-
-Sept sources publiques (2015–2026) ont été auditées en direct selon les règles du sujet :
-
-- **Exclusions réglementaires** : **Météo-France `BASE/HOR`** est formellement exclue (règle 3) car son dictionnaire officiel (`H_descriptif_champs.csv`) inclut `DHUMEC` (*durée d'humectation en mn*) ; le dépôt public INRAE DataSUD est exclu par la règle 4.
-- **Évaluation de la candidate prioritaire (Open-Meteo ERA5 / ERA5-Land)** : réanalyse publique CC BY 4.0 sans clé API ni humectation, version figée `models=era5_seamless`, `timezone=GMT` (ERA5-Land ~9 km sol + ERA5 ~25 km atmosphère). Dans le respect strict des règles 1–2, seules les **39 stations d'entraînement** sur `2015-01-01`–`2025-12-31` ont été téléchargées (0 station test, 0 donnée 2026). Quatre variables absentes d'INRAE (`cloud_cover_low`, `boundary_layer_height`, `soil_moisture_0_to_7cm`, `surface_pressure`), recalées sur les fuseaux INRAE (corrélation maximale sur `rg` à décalage nul : $r = 0{,}975$ métropole, $0{,}965$ Guadeloupe, $0{,}898$ Guyane), ont produit 10 variables journalières (`src/external/open_meteo.py`, lecture 6,2 s, 0 % NaN, tolérance `external_dir=None` vérifiée).
-
-| Périmètre (`M4 + ERA5` vs `M4`) | `Δ MAE` globale | `Δ MAE` climats (fixe) | Types en gain | `Δ` Pli 2025 | `Δ` Graines `0 / 1 / 2` | Verdict (seuil −0,050 h) |
-|---|---:|---:|---:|---:|---|---|
-| 39 stations | −0,0063 h | **−0,007 h** (3,300 vs 3,307) | 6 / 7 | −0,005 h | −0,010 / −0,007 / +0,001 | **Rejeté** |
-| 35 métropole | −0,0093 h | **−0,012 h** (3,299 vs 3,311) | 6 / 7 | −0,018 h | −0,002 / +0,001 / −0,003 | **Rejeté** (bruit) |
-
-- **Décision** : **ERA5 est rejetée** (gain −0,012 h fixe et −0,001 h moyen sur graines en métropole, sous le seuil externe −0,050 h et le bruit CV 0,02 h). Physiquement, les capteurs locaux INRAE (notamment `i5` à +50 cm) captent déjà le refroidissement radiatif microclimatique mieux que la maille ERA5 (~25 km). Le modèle final n'utilise donc **aucune source externe** (`external_dir=None`), évitant latence ERA5T fin 2026 et quotas d'API.
+*Typologie de validation et données externes* : les 39 stations d'entraînement ont été associées aux classes climatiques de Joly et al. (2010) **uniquement pour la validation locale** (30 stations certaines sur 7 classes, 4 incertaines, 5 hors typologie : Corse et outre-mer), reproduisant l'équipondération par climat sans jamais entrer dans `fit`. L'audit réglementaire des 7 sources externes (exclusion de Météo-France `BASE/HOR` via `DHUMEC`) et les ablations négatives d'Open-Meteo ERA5 et NASA POWER sont synthétisés en section 2.5 (`report/sections/methodes.md`) : le modèle final n'utilise aucune source externe (`external_dir=None`).
 
 ---
 
