@@ -8,6 +8,7 @@ debuts, fins, echecs = {}, set(), set()
 for l in journal:
     if "relancée" in l:
         echecs.clear()  # échecs antérieurs remis en file
+        debuts = {k: v for k, v in debuts.items() if k in fins}
     m = re.match(r"\[(\d\d:\d\d):\d\d\] (début|fin|ÉCHEC) (\S+) (\S+)", l)
     if not m:
         continue
