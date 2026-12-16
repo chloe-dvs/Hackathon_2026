@@ -203,7 +203,11 @@ class ModeleHoraireV2:
             m = xgb.XGBRegressor(objective="reg:logistic", random_state=self.random_state,
                                  device=self.device_, n_jobs=-1, verbosity=0, **hp)
             return m.fit(X, y, sample_weight=w)
-        hp = {**HP_HGB, **(self.hp or {})}
+        # Repli scikit-learn : n_estimators (nom XGBoost) devient max_iter ; les autres clés propres à
+        # XGBoost sont ignorées.
+        surcharges = {("max_iter" if k == "n_estimators" else k): v for k, v in (self.hp or {}).items()
+                      if k in ("n_estimators", "learning_rate") or k in HP_HGB}
+        hp = {**HP_HGB, **surcharges}
         m = HistGradientBoostingRegressor(loss="squared_error", random_state=self.random_state, **hp)
         return m.fit(X, y, sample_weight=w)
 

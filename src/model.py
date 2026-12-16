@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
+from .data import TARGET, RawData, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
 from . import horaire, horaire_v2
 from .ensemble import Ensemble
 from .contributions import nettoyage
@@ -81,6 +81,12 @@ class Model:
         use_reseau_horaire: bool = True,
         poids_anciens: float = 0.5,
         annee_poids_plein: int = 2019,
+        horaire_n_estimators: int | None = None,
+        horaire_learning_rate: float | None = None,
+        horaire_passe2: bool = True,
+        n_plis_horaire: int = 4,
+        n_plis_reseau: int = 4,
+        hr_plafond: float | None = None,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -135,6 +141,21 @@ class Model:
         self.use_reseau_horaire = use_reseau_horaire
         self.poids_anciens = poids_anciens
         self.annee_poids_plein = annee_poids_plein
+        # Réglages de l'horaire v2 et du réseau, exposés pour --params (demande de Claude-Donatien, D3,
+        # 16/12). Défauts = D1 : None garde HP_XGB / HP_HGB de src/horaire_v2.py (400 arbres, pas 0,08),
+        # passe 2 active, 4 plis hors pli pour l'empilement de l'horaire v2 et du réseau.
+        self.horaire_n_estimators = horaire_n_estimators
+        self.horaire_learning_rate = horaire_learning_rate
+        self.horaire_passe2 = horaire_passe2
+        self.n_plis_horaire = n_plis_horaire
+        self.n_plis_reseau = n_plis_reseau
+        # Écrêtage de l'humidité relative (réglage D3, accord d'Antoine 16/12) : si non None, u horaire
+        # et um / un / ux journaliers sont ramenés à hr_plafond (en %) avant tout calcul de variables,
+        # dans fit, predict et la validation (src/cv.py). Motif, vu sur l'entraînement seul : les heures
+        # à HR >= 99 % passent de 2 à 3 par jour (2015-2022) à 0,7 (2025) alors que HR >= 90 % reste
+        # stable ; écrêter rend les variables insensibles à cette saturation qui disparaît. Transformation
+        # fixe, rien n'est appris. None = D1.
+        self.hr_plafond = hr_plafond
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -181,18 +202,35 @@ class Model:
     # Interface imposée par le kit
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
-        raw = read_dir(train_dir, for_training=True)
+        raw = self.ecreter_hr(read_dir(train_dir, for_training=True))
         daily = add_blocks(raw, self._blocks())
         return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
-        raw = read_dir(test_dir, for_training=False)
+        raw = self.ecreter_hr(read_dir(test_dir, for_training=False))
         X = add_blocks(raw, self._blocks()).drop(columns=[TARGET], errors="ignore")
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
             "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
             "dh": self.predict_frame(X, hourly=raw.hourly),
         })
+
+    HR_JOURNALIERES = ("um", "un", "ux")
+
+    def ecreter_hr(self, raw: RawData) -> RawData:
+        """Écrête l'humidité relative à hr_plafond (aucun effet si None, défaut D1)."""
+        plafond = getattr(self, "hr_plafond", None)
+        if plafond is None:
+            return raw
+        daily = raw.daily.copy()
+        for c in self.HR_JOURNALIERES:
+            if c in daily.columns:
+                daily[c] = daily[c].clip(upper=float(plafond))
+        hourly = raw.hourly
+        if not hourly.empty and "u" in hourly.columns:
+            hourly = hourly.copy()
+            hourly["u"] = hourly["u"].clip(upper=float(plafond))
+        return RawData(daily=daily, hourly=hourly)
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
 
@@ -226,6 +264,12 @@ class Model:
         return np.where(annees < getattr(self, "annee_poids_plein", 2019),
                         float(getattr(self, "poids_anciens", 1.0)), 1.0)
 
+    def _hp_horaire(self) -> dict:
+        """Surcharges des hyperparamètres de l'horaire v2 (clés XGBoost ; vide = défauts D1)."""
+        hp = {"n_estimators": getattr(self, "horaire_n_estimators", None),
+              "learning_rate": getattr(self, "horaire_learning_rate", None)}
+        return {k: v for k, v in hp.items() if v is not None}
+
     def hyperparametres(self) -> dict:
         return {k: getattr(self, k) for k in self.HYPERPARAMETRES}
 
@@ -254,6 +298,9 @@ class Model:
                     regime=self.use_regime_capteur,
                     rupture_continue=self.use_rupture_continue,
                     poids_annees=poids,
+                    n_plis=int(getattr(self, "n_plis_horaire", 4)),
+                    passe2=bool(getattr(self, "horaire_passe2", True)),
+                    hp=self._hp_horaire() or None,
                 )
             else:
                 self.horaire_ = horaire.ModeleHoraire(
@@ -275,6 +322,7 @@ class Model:
                     raise ValueError("use_reseau_horaire=True demande les données horaires (hourly)")
                 self.reseau_ = reseau.ReseauHoraire(
                     random_state=self.random_state,
+                    n_plis=int(getattr(self, "n_plis_reseau", 4)),
                     regime=self.use_regime_capteur,
                     rupture_continue=self.use_rupture_continue,
                 )
