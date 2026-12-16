@@ -5,7 +5,7 @@ Constat (entraînement seul, 2015-2025) : les heures à HR >= 99 % passent de 2 
 `u` se tasse (capteurs ou traitement), progressivement et pas au même rythme partout.
 
 Correction, au lieu d'un plafond constant : pour chaque station et chaque jour, la distribution de
-`u` sachant `u >= 90` sur les `jours` derniers jours (fenêtre glissante causale, jour courant compris)
+`u` sachant `u >= 90` sur les `jours` derniers jours (fenêtre glissante causale : les `jours` jours PASSÉS, jour courant exclu)
 est ramenée par appariement de quantiles sur une distribution de référence apprise dans `fit`
 (heures d'entraînement des années <= ANNEE_REFERENCE). Une valeur de 97 % qui est, pour ce capteur et
 cette période, au niveau de saturation habituel devient proche de 100 %. Sous 90 %, rien ne change.
@@ -52,14 +52,14 @@ def reference(hourly: pd.DataFrame, annee_max: int = ANNEE_REFERENCE) -> np.ndar
 
 
 def recaler(hourly: pd.DataFrame, ref: np.ndarray, jours: int = 90, n_min: float = 100.0) -> pd.Series:
-    """u recalé (Series alignée sur hourly). Fenêtre glissante causale par station, en jours civils."""
+    """u recalé (Series alignée sur hourly). Fenêtre causale par station : jours civils passés seulement."""
     u = hourly["u"].astype(float)
     hist = pd.DataFrame(_histogramme(u), index=hourly.index)
     hist["station_id"] = hourly["station_id"].to_numpy()
     hist["date"] = pd.to_datetime(hourly["date"]).to_numpy()
     jour = hist.groupby(["station_id", "date"]).sum()          # comptes par station et par jour
     fen = (jour.reset_index(level=0).groupby("station_id")
-           .rolling(f"{int(jours)}D").sum().drop(columns="station_id", errors="ignore"))
+           .rolling(f"{int(jours)}D", closed="left").sum().drop(columns="station_id", errors="ignore"))
     cles = pd.MultiIndex.from_arrays([hist["station_id"], hist["date"]])
     comptes = fen.reindex(cles).to_numpy(dtype=float)           # comptes de la fenêtre, par heure
     n = comptes.sum(axis=1)

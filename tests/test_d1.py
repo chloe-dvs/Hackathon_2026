@@ -131,7 +131,8 @@ def test_recalage_hr_identite_sur_reference_et_etire_la_queue():
     u_rec = np.tile([60, 90, 92, 96, 97, 97], 60 * 4).astype(float)
     h2 = pd.DataFrame({"station_id": 2, "date": np.repeat(jours, 24), "u": u_rec})
     c = R.recaler(h2, ref, 30, n_min=0.0)
-    assert c[h2["u"] == 97].min() > 99 and (c[h2["u"] == 60] == 60).all() and c.max() <= 100
+    apres = (h2["date"] > jours[0]).to_numpy()                 # le 1er jour n'a pas de passé
+    assert c[apres & (h2["u"] == 97).to_numpy()].min() > 99 and (c[h2["u"] == 60] == 60).all() and c.max() <= 100
 
 
 def test_hr_recalage_dans_fit_predict(kit_d1):
@@ -139,3 +140,20 @@ def test_hr_recalage_dans_fit_predict(kit_d1):
     m = Model(hr_recalage_jours=30, use_ensemble=False, use_reseau_horaire=False).fit(train)
     assert m.hr_reference_.shape == (11,)
     assert m.predict(test)["dh"].between(0, 24).all()
+
+
+def test_recalage_hr_causal():
+    """Le recalage d'un jour ne dépend que des jours passés de la station (exigence de Donatien)."""
+    from src import recalage_hr as R
+    jours = pd.date_range("2016-01-01", periods=40)
+    rng = np.random.default_rng(0)
+    u = rng.integers(85, 101, 40 * 24).astype(float)
+    h = pd.DataFrame({"station_id": 1, "date": np.repeat(jours, 24), "u": u})
+    ref = R.reference(h)
+    a = R.recaler(h, ref, 10, n_min=0.0)
+    h2 = h.copy()
+    h2.loc[h2["date"] >= jours[20], "u"] = 90.0          # le jour 20 et la suite changent
+    b = R.recaler(h2, ref, 10, n_min=0.0)
+    avant = (h["date"] < jours[20]).to_numpy()
+    assert np.allclose(a[avant], b[avant])                # jours 0-19 inchangés
+    assert np.allclose(a[h["date"] == jours[0]], h["u"][h["date"] == jours[0]])   # 1er jour : rien de passé
