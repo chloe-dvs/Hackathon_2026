@@ -13,7 +13,7 @@ from src import cv
 from src.model import Model
 from src.validation import station_cv
 
-DEPOT = Path("/Users/tiphaincollet/Desktop/Hackathon_2026")
+DEPOT = Path(__file__).resolve().parents[3]  # racine du dépôt (données Kaggle dans data/raw)
 BASE = {"use_horaire": False, "use_ensemble": False, "use_reseau_horaire": False, "use_rupture_continue": False,
         "use_penman_cale": False, "use_synop": False}
 params = dict(BASE, **({"use_penman_cale": True} if config == "penman" else {"use_synop": True} if config == "synop" else {}))

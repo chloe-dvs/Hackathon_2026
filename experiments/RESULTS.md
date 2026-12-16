@@ -75,11 +75,15 @@ Code de la PR #60 (7113d5f), D1 allégé = `{"use_horaire": false, "use_ensemble
 
 | Configuration | CV fixe | Pli 2025 | Pli 2023 | Verdict J6 |
 |---|---|---|---|---|
-| Référence | 3,000 | 2,973 | 2,746 | — |
+| Référence | 3,000 | 2,973 | 2,746 | référence |
 | `use_penman_cale` | 2,998 (−0,002, 3/7) | 2,975 (+0,002) | 2,774 (+0,028, 3/7 ; T2 +0,17) | **Rejeté** (régression > 0,02 h en 2023) |
 | `use_synop` (source externe) | 3,000 (0,000, 4/7) | 2,979 (+0,006, 2/7) | 2,731 (−0,015, 5/7) | **Rejeté** (gain < 0,05 h, non reproductible) |
-| `hr_plafond` 95 (Maurice, a5b1656) | — | 3,009 (+0,036, 2/7) | 2,762 (+0,016, 1/7) | **Rejeté** |
-| `hr_recalage_jours` 90 (Maurice, a5b1656) | — | 2,967 (−0,006, 3/7) | 2,748 (+0,002, 2/7) | **Rejeté** (sous le bruit) |
+| `hr_plafond` 95 (Maurice, a5b1656) | n.m. | 3,009 (+0,036, 2/7) | 2,762 (+0,016, 1/7) | **Rejeté** |
+| `hr_recalage_jours` 90 (Maurice, a5b1656) | n.m. | 2,967 (−0,006, 3/7) | 2,748 (+0,002, 2/7) | **Rejeté** (sous le bruit) |
+
+n.m. : non mesuré.
+
+**Sur D1 complet** (serveur T4 de Tiphain, 7113d5f, réf. D1 mesurée sur la même machine ; publié dans #42 le 16/12 au soir) : `use_penman_cale` CV fixe 2,861 → 2,856 (−0,005, 5/7), pli 2025 2,868 → 2,863 (−0,005, 4/7) ; `use_synop` CV fixe 2,861 → 2,851 (−0,010, 6/7), pli 2025 2,868 → 2,857 (−0,011, 5/7) ; pli 2023 n.m. Toujours sous les seuils (0,02 h ; 0,05 h pour une source externe) : la décision de fermer la PR #60 tient.
 
 **Biais hors pli (préd. − vérité, réf. CV fixe ; diagnostic, rien n'est réglé dessus).** Par année : 2015 −0,17 ; 2016 −0,11 ; 2017 −0,06 ; 2018 +0,86 ; 2019 −0,66 ; 2020 +0,08 ; 2021 +0,29 ; 2022 (sèche) +0,08 ; 2023 −0,02 ; 2025 +0,00 h. Pas de surestimation en année sèche.
 

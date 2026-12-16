@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lance 3 files en parallèle (ref, penman, synop), chacune : fixe puis 2025 puis 2023. Reprend si une sortie existe.
-D=/Users/tiphaincollet/Desktop/Hackathon_2026/experiments/ablation/pr60_local
-WT=${WT:-/private/tmp/claude-501/s/525152526787/scratchpad/wt60}
+D=$(cd "$(dirname "$0")" && pwd)
+WT=${WT:?"WT = worktree du commit 7113d5f (PR #60)"}
 export OMP_NUM_THREADS=3
 for config in ref penman synop; do
   ( for mode in fixe 2025 2023; do

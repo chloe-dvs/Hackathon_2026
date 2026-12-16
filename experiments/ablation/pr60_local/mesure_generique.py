@@ -14,7 +14,7 @@ from src import cv
 from src.model import Model
 from src.validation import station_cv
 
-DEPOT = Path("/Users/tiphaincollet/Desktop/Hackathon_2026")
+DEPOT = Path(__file__).resolve().parents[3]  # racine du dépôt (données Kaggle dans data/raw)
 params = json.loads(params_json)
 retirer = params.pop("_retirer", [])  # colonnes retirées après préparation (ablation lat/lon)
 externe = None
