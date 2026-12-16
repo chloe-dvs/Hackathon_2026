@@ -4,7 +4,9 @@ Constat (serveur T4 de l'école, 16/12) : XGBoost 3.x plante sur le GPU T4 du co
 allocation de mémoire épinglée (`cuMemCreate`). Depuis la version 3.0, XGBoost réserve cette mémoire
 par la gestion de mémoire virtuelle CUDA, sur le nœud NUMA de l'hôte, dès que le pilote annonce
 CUDA >= 12.5 (fonction `CheckVmAlloc` de `src/common/device_helpers.cu`) ; le conteneur refuse cet
-appel. XGBoost 2.1.4 n'a pas ce chemin et tourne sur ce GPU : c'est la version de `requirements.txt`.
+appel. XGBoost 2.1.4 n'a pas ce chemin et tourne sur ce GPU, mais l'équipe garde la 3.4.1 (décision
+d'Antoine, 16/12 : le CSV final est généré sur un autre GPU où elle tourne) : sur le T4, XGBoost passe
+donc sur CPU grâce à l'essai ci-dessous (temps de `fit` en CPU à vérifier, règle des 6 h).
 
 Par sécurité (autre conteneur, autre pilote, torch non vérifié sur T4), chaque moteur est d'abord
 essayé sur le GPU dans un sous-processus, sur un petit entraînement qui passe par les mêmes allocations.
