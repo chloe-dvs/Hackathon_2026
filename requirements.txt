@@ -2,6 +2,8 @@
 numpy==2.5.5
 pandas==3.1.1
 scikit-learn==1.9.1
+# Nelder-Mead du réservoir Penman calé (src/contributions/penman_cale.py) ; déjà installé avec scikit-learn.
+scipy==1.18.1
 # Version D1 (docs/recherche/pistes_sous_2h.md) : moteur du modèle horaire v2, ensemble, réseau horaire.
 xgboost==3.4.1
 lightgbm==4.7.0

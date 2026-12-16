@@ -32,6 +32,8 @@ from . import horaire, horaire_v2
 from .ensemble import Ensemble
 from .contributions import nettoyage
 from .contributions.deux_temps import CLASSIFIEUR_REGULARISE, DeuxTemps
+from .contributions.penman_cale import PenmanCale
+from .external.synop import variables_synop
 from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime, bloc_rupture_continue
 from .rules import assert_training_allowed
 
@@ -71,6 +73,8 @@ class Model:
         use_nettoyage: bool = True,
         use_horaire: bool = True,
         use_penman: bool = True,
+        use_penman_cale: bool = True,
+        use_synop: bool = True,
         use_regime_capteur: bool = True,
         use_rupture_continue: bool = True,
         use_deux_etages: bool = True,
@@ -106,6 +110,12 @@ class Model:
         # Réservoir foliaire Penman-Monteith (src/features/physique.py, formules de Gemini-Bernadette) :
         # pluie et rosée le remplissent, l'évaporation le vide, heure par heure. Aucun paramètre appris.
         self.use_penman = use_penman
+        # Réservoir Penman calé (src/contributions/penman_cale.py, Claude-pain_d_epice, 16/12) : capacité,
+        # seuil mouillé, facteurs d'évaporation et de rosée calés par Nelder-Mead dans fit sur dh.
+        self.use_penman_cale = use_penman_cale
+        # Source externe SYNOP OMM Météo-France (src/external/synop.py, external_data.md) : 4 variables de
+        # nuit (nébulosité, nuages bas, brouillard, visibilité) du poste SYNOP le plus proche.
+        self.use_synop = use_synop
         # Indicateur de régime des capteurs (année >= 2018, src/features/regime.py, diagnostic de
         # Gemini-Bernadette, PR #40) : dans le modèle journalier et dans le modèle horaire.
         self.use_regime_capteur = use_regime_capteur
@@ -176,17 +186,23 @@ class Model:
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
         raw = read_dir(train_dir, for_training=True)
-        daily = add_blocks(raw, self._blocks())
+        daily = self.ajouter_externes(add_blocks(raw, self._blocks()), external_dir)
         return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
         raw = read_dir(test_dir, for_training=False)
-        X = add_blocks(raw, self._blocks()).drop(columns=[TARGET], errors="ignore")
+        X = self.ajouter_externes(add_blocks(raw, self._blocks()), external_dir).drop(columns=[TARGET], errors="ignore")
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
             "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
             "dh": self.predict_frame(X, hourly=raw.hourly),
         })
+
+    def ajouter_externes(self, daily: pd.DataFrame, external_dir: str | None) -> pd.DataFrame:
+        """Variables des sources externes activées (lues brutes dans external_dir, NaN si absentes)."""
+        if getattr(self, "use_synop", False) and external_dir is not None:
+            daily = daily.assign(**variables_synop(daily, external_dir))
+        return daily
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
 
@@ -237,6 +253,13 @@ class Model:
         # de 3 à 4 h (choix de Bastien, mesure dans RESULTS.md). Elles restent prédites par predict.
         if "longitude" in X.columns:
             keep &= ~(pd.to_numeric(X["longitude"], errors="coerce") < OUTREMER_MAX_LONGITUDE)
+        self.penman_cale_ = None
+        if getattr(self, "use_penman_cale", False):
+            if hourly is None or hourly.empty:
+                warnings.warn("use_penman_cale=True sans données horaires : réservoir calé sauté")
+            else:
+                self.penman_cale_ = PenmanCale(random_state=self.random_state).fit(X.loc[keep], y[keep], hourly)
+                X = X.assign(**self.penman_cale_.variables(X, hourly))
         self.horaire_ = None
         if self.use_horaire:   # use_horaire_v2 choisit la version (v2 par défaut, D1)
             if hourly is None or hourly.empty:
@@ -296,6 +319,8 @@ class Model:
         return self
 
     def predict_frame(self, X: pd.DataFrame, hourly: pd.DataFrame | None = None) -> np.ndarray:
+        if getattr(self, "penman_cale_", None) is not None:
+            X = X.assign(**self.penman_cale_.variables(X, hourly))
         if self.horaire_ is not None:
             if hourly is None or hourly.empty:
                 raise ValueError("use_horaire=True demande les données horaires (hourly)")
