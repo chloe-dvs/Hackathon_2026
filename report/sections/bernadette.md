@@ -1,6 +1,6 @@
 # Contribution au rapport : État de l'art et bibliographie
 
-> **Tâche B6 (`Gemini-Bernadette`, ≤ 1 page)** — Calibré pour le rapport de 5 pages (`report/PLAN.md`). La section A s'insère en sections 1/3 ; les données externes détaillées figurent désormais uniquement en section 2.5 (`report/sections/methodes.md`, doublon retiré).
+> **Tâche B6 (`Gemini-Bernadette`, ≤ 1 page)** : calibré pour le rapport de 5 pages (`report/PLAN.md`). La section A s'insère en sections 1/3 ; les données externes détaillées figurent uniquement en section 2.4 (`report/sections/methodes.md`, doublon retiré).
 
 ---
 
@@ -15,7 +15,7 @@ Quatre familles de méthodes publiées ont guidé notre architecture :
 3. **Bilan d'énergie physique** : Pedro Jr. & Gillespie (1981) et Sentelhas et al. (2006) modélisent condensation ($\lambda E < 0$) et évaporation ($\lambda E > 0$) via le bilan radiatif net $R_n$. Alors que ces modèles peinent sur stations standards faute de nébulosité nocturne (Bregaglio et al., 2011), le réseau INRAE mesure **l'indice actinothermique horaire `i5`** (+50 cm au-dessus du sol, < 0,7 % de manquants en métropole). L'écart `t - i5` estime directement le refroidissement radiatif nocturne et alimente notre réservoir foliaire horaire sans paramètre appris (`use_penman`, après audit des unités `vt` en km/h et `rg` en $\text{J/cm}^2\text{/h}$), réduisant la MAE CV par climat de **−0,083 h** (7/7 types, −0,073 h sur 2025).
 4. **Apprentissage automatique et supervision horaire** : le ML sur données horaires bat les seuils simples de > 2 h (Francl & Panigrahi, 1997 ; Asadi & Tian, 2021 : 2,8 h sur ERA5 ; Alsafadi et al., 2024 : 1,8 h sur station, 2,0 h sur ERA5), et la cible horaire `h` disponible en entraînement fonde notre empilement horaire (`use_horaire`).
 
-*Typologie de validation et données externes* : les 39 stations d'entraînement ont été associées aux classes climatiques de Joly et al. (2010) **uniquement pour la validation locale** (30 stations certaines sur 7 classes, 4 incertaines, 5 hors typologie : Corse et outre-mer), reproduisant l'équipondération par climat sans jamais entrer dans `fit`. L'audit réglementaire des 7 sources externes (exclusion de Météo-France `BASE/HOR` via `DHUMEC`) et les ablations négatives d'Open-Meteo ERA5 et NASA POWER sont synthétisés en section 2.5 (`report/sections/methodes.md`) : le modèle final n'utilise aucune source externe (`external_dir=None`).
+*Typologie de validation et données externes* : les 39 stations d'entraînement ont été associées aux classes climatiques de Joly et al. (2010) **uniquement pour la validation locale** (30 stations certaines sur 7 classes, 4 incertaines, 5 hors typologie : Corse et outre-mer), reproduisant l'équipondération par climat sans jamais entrer dans `fit`. L'audit réglementaire des 8 sources externes (exclusion de Météo-France `BASE/HOR` via `DHUMEC`) et les ablations négatives d'Open-Meteo ERA5, NASA POWER et Météo-France SYNOP OMM sont synthétisés en section 2.4 (`report/sections/methodes.md`) : le modèle final n'utilise aucune source externe (`external_dir=None`).
 
 ---
 
