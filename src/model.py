@@ -97,6 +97,7 @@ class Model:
         n_plis_reseau: int = 4,
         hr_plafond: float | None = None,
         n_graines: int = 1,
+        reseau_canaux_d1: bool = False,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -173,6 +174,10 @@ class Model:
         # prédiction = moyenne de leurs prédictions. Lisse l'écart dû au tirage ; temps de fit x n_graines.
         # 1 = un seul modèle (D1, D2).
         self.n_graines = n_graines
+        # Canaux du réseau comme dans le D1 soumis (avant la PR #63) : regime_post2018 et
+        # regime_part_reseau toujours présents, quels que soient use_regime_capteur et
+        # use_rupture_continue. False = comportement de la PR #63 (canaux conditionnés aux booléens).
+        self.reseau_canaux_d1 = reseau_canaux_d1
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -358,11 +363,12 @@ class Model:
             else:
                 if hourly is None or hourly.empty:
                     raise ValueError("use_reseau_horaire=True demande les données horaires (hourly)")
+                d1_canaux = bool(getattr(self, "reseau_canaux_d1", False))
                 self.reseau_ = reseau.ReseauHoraire(
                     random_state=self.random_state,
                     n_plis=int(getattr(self, "n_plis_reseau", 4)),
-                    regime=self.use_regime_capteur,
-                    rupture_continue=self.use_rupture_continue,
+                    regime=self.use_regime_capteur or d1_canaux,
+                    rupture_continue=self.use_rupture_continue or d1_canaux,
                 )
                 X = reseau.joindre(X, self.reseau_.fit_hors_pli(hourly, X.loc[keep].assign(**{TARGET: y[keep]})))
         feats = self._features(X.loc[keep])

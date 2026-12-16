@@ -129,3 +129,27 @@ def test_moyenne_de_graines(kit_d1):
     seules = [g.predict(str(test))["dh"].to_numpy() for g in m.graines_]
     np.testing.assert_allclose(out["dh"].to_numpy(), np.mean(seules, axis=0))
     assert Model(**params).fit(str(train)).graines_ is None    # défaut : un seul modèle
+
+
+def test_reseau_canaux_d1(kit_d1, monkeypatch):
+    """reseau_canaux_d1=True redonne au réseau les deux canaux de régime du D1 soumis (avant la PR #63)."""
+    from src import reseau
+
+    vus = []
+
+    class Faux:
+        def __init__(self, **kw):
+            vus.append(kw)
+
+        def fit_hors_pli(self, hourly, X):
+            raise RuntimeError("stop")
+
+    monkeypatch.setattr(reseau, "_torch", lambda: None)
+    monkeypatch.setattr(reseau, "ReseauHoraire", Faux)
+    train, _ = kit_d1
+    for d1 in (False, True):
+        with pytest.raises(RuntimeError, match="stop"):
+            Model(use_rupture_continue=False, use_ensemble=False, reseau_canaux_d1=d1).fit(str(train))
+    assert (vus[0]["regime"], vus[0]["rupture_continue"]) == (True, False)
+    assert (vus[1]["regime"], vus[1]["rupture_continue"]) == (True, True)
+    assert reseau.canaux_actifs(True, True)[-2:] == ["regime_post2018", "regime_part_reseau"]
