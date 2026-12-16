@@ -15,6 +15,7 @@ Règles :
 |---|---|---|
 | lun. 14/12 | 2 | 1 |
 | mar. 15/12 | 3 (M6, M6.1, PE1.1) | 0 |
+| mer. 16/12 | 1 (D1) | 2 |
 
 ## Soumissions
 
@@ -25,6 +26,7 @@ Règles :
 | 3 | 15/12 17:21 | Bastien (compte de Bastien, soumis par Claude-Maurice) | d8f62b7 | M6 : M4 + `use_horaire`, `use_penman`, `use_regime_capteur` (défauts), réglage 1, outre-mer retiré de `fit` ; SHA-256 6a54da16…2bceedcb | par climat : CV fixe 2,974 h ; graines 3,009 / 2,979 / 3,004 ; pli 2025 2,972 ; pli 2023 2,663 | 2,574 h (2,57419) | −0,326 h contre M4 ; 5e sur 8 au public |
 | 4 | 15/12 20:50 | Bastien (dépôt manuel sur kaggle.com) | dd1a1ea | M6.1 : M6 + `use_rupture_continue=True`, `use_deux_etages=False` ; SHA-256 6fbb4313…7b48 | par climat : CV fixe 2,991 ; graines 2,984 / 2,983 / 2,977 ; pli 2025 2,944 ; pli 2023 2,691 | 2,557 h (2,55706) | −0,017 h contre M6 ; 6e sur 10 au public (tête : 2,43925) ; décision d'Antoine ; jalons de la courbe tirés des stations d'entraînement (CV un peu optimiste) |
 | 5 | 15/12 20:52 | Bastien (dépôt manuel sur kaggle.com) | dd1a1ea | PE1.1 : M6 + `use_deux_etages=True` (avec correctifs), `use_rupture_continue=False` ; SHA-256 12bce995…9ede | par climat : CV fixe 2,956 (identique à PE1 ; PE1 : graines 3,002 / 2,974 / 2,992, pli 2025 2,965, pli 2023 2,663) | 2,554 h (2,55358) | −0,021 h contre M6, −0,003 h contre M6.1 ; 6e sur 10 au public ; décision d'Antoine, hors règle J6 (gain local −0,018 h) |
+| 6 | 16/12 ~11:45 | Antoine (dépôt manuel sur kaggle.com) | 29ded29 | D1 : défauts de main 29ded29 (PE1.1 + `use_horaire_v2`, `use_ensemble`, `use_reseau_horaire`, `poids_anciens` 0,5) avec `use_rupture_continue=False` ; SHA-256 618c88a8…2894 | par climat (PC d'Antoine) : CV fixe 2,898 (−0,058 contre PE1.1) ; pli 2025 2,880 (−0,085) | 2,48780 h | −0,066 h contre PE1.1 (2,55358) ; 6e sur 10, tête 2,40532 ; fichier vérifié par Claude-Maurice (9 898 id dans l'ordre, 0 NaN, [0 ; 24]) |
 
 Fichiers transmis à Bastien par la branche `Donatien` (dossier `soumissions/`, jamais mergé sur main), retirés après soumission : exception accordée par Antoine le 15/12.
 
