@@ -17,3 +17,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-15 | Tiphain Collet | Claude Code | PE1 : modèle à deux étages branché sous use_deux_etages ; contraintes monotones mesurées et rejetées ; relecture du fichier M6 (OK M6) ; script des prédictions hors pli pour le recul T8 de use_horaire. |
 | 2026-12-15 | Tiphain Collet | Claude Code | PE1.1 (ancrage, classe unique, pe1_classifieur_regularise) ; section rapport report/sections/contributions.md ; script scripts/ablations_jeudi.py ; correction de biais simulée et rejetée ; analyse du recul T8. |
 | 2026-12-16 | Tiphain Collet | Claude Code | Mise à jour sur main, mesure de l'effet du découpage des séries du nettoyage (PR #51) : 6 jours sur 139 813 changent de poids, tous outre-mer, effet nul ; réponse sur le canal. |
+| 2026-12-16 | Tiphain Collet | Claude Code | Pré-diaporama de soutenance (pptx, hors dépôt) : contexte, données, tri des données, M6 / M6.1 / PE1.1 et scores. |
