@@ -1,0 +1,44 @@
+{
+ "config": "hr_ref",
+ "mode": "2023",
+ "params": {
+  "use_horaire": false,
+  "use_ensemble": false,
+  "use_reseau_horaire": false,
+  "use_rupture_continue": false
+ },
+ "mae": 2.4792,
+ "mae_by_climate": {
+  "T1": 3.577,
+  "T2": 2.866,
+  "T3": 3.036,
+  "T4": 2.506,
+  "T5": 2.745,
+  "T7": 2.649,
+  "T8": 1.84,
+  "sans_type": 2.504
+ },
+ "mae_climate_mean": 2.746,
+ "stations_by_climate": {
+  "T1": 1,
+  "T2": 1,
+  "T3": 6,
+  "T4": 6,
+  "T5": 3,
+  "T7": 3,
+  "T8": 10,
+  "sans_type": 5
+ },
+ "sous_score_2019_2025": 2.746,
+ "mae_climate_mean_par_annee": {
+  "2023": 2.746
+ },
+ "biais_par_annee": {
+  "2023": 0.013
+ },
+ "dh_moyen_par_annee": {
+  "2023": 6.93
+ },
+ "retirer": [],
+ "secondes": 1017.9
+}
