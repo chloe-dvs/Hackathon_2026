@@ -117,3 +117,25 @@ def test_hr_plafond_ecrete_u_et_defaut_inchange(kit_d1):
     train, test = kit_d1
     pred = Model(hr_plafond=95, use_ensemble=False, use_reseau_horaire=False).fit(train).predict(test)
     assert pred["dh"].between(0, 24).all()
+
+
+def test_recalage_hr_identite_sur_reference_et_etire_la_queue():
+    from src import recalage_hr as R
+    jours = pd.date_range("2016-01-01", periods=60)
+    # station « ancienne » : queue haute riche en 99-100 ; référence apprise dessus
+    u_anc = np.tile([60, 92, 95, 99, 100, 100], 60 * 4)
+    h = pd.DataFrame({"station_id": 1, "date": np.repeat(jours, 24), "u": u_anc.astype(float)})
+    ref = R.reference(h)
+    assert np.allclose(R.recaler(h, ref, 30, n_min=0.0).iloc[24 * 40:], h["u"].iloc[24 * 40:])   # identité
+    # station « récente » : même forme décalée vers le bas (max 97) -> 97 remonte vers 100, 60 inchangé
+    u_rec = np.tile([60, 90, 92, 96, 97, 97], 60 * 4).astype(float)
+    h2 = pd.DataFrame({"station_id": 2, "date": np.repeat(jours, 24), "u": u_rec})
+    c = R.recaler(h2, ref, 30, n_min=0.0)
+    assert c[h2["u"] == 97].min() > 99 and (c[h2["u"] == 60] == 60).all() and c.max() <= 100
+
+
+def test_hr_recalage_dans_fit_predict(kit_d1):
+    train, test = kit_d1
+    m = Model(hr_recalage_jours=30, use_ensemble=False, use_reseau_horaire=False).fit(train)
+    assert m.hr_reference_.shape == (11,)
+    assert m.predict(test)["dh"].between(0, 24).all()

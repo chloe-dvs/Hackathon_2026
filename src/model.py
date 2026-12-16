@@ -86,6 +86,7 @@ class Model:
         n_plis_horaire: int = 4,
         n_plis_reseau: int = 4,
         hr_plafond: float | None = None,
+        hr_recalage_jours: int | None = None,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -151,6 +152,10 @@ class Model:
         # stable ; écrêter rend les variables insensibles à cette saturation qui disparaît. Transformation
         # fixe, rien n'est appris. None = D1.
         self.hr_plafond = hr_plafond
+        # Variante adaptative (demande de Bastien, 16/12) : appariement de quantiles de u sachant u >= 90
+        # sur une fenêtre glissante causale de hr_recalage_jours jours par station, vers une référence
+        # apprise dans fit (années <= 2022), src/recalage_hr.py. None = D1.
+        self.hr_recalage_jours = hr_recalage_jours
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -196,7 +201,7 @@ class Model:
     # Interface imposée par le kit
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
-        raw = self.ecreter_hr(read_dir(train_dir, for_training=True))
+        raw = self.ecreter_hr(read_dir(train_dir, for_training=True), apprendre=True)
         daily = add_blocks(raw, self._blocks())
         return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
@@ -211,19 +216,36 @@ class Model:
 
     HR_JOURNALIERES = ("um", "un", "ux")
 
-    def ecreter_hr(self, raw: RawData) -> RawData:
-        """Écrête l'humidité relative à hr_plafond (aucun effet si None, défaut D1)."""
+    def ecreter_hr(self, raw: RawData, apprendre: bool = False) -> RawData:
+        """Correction de l'humidité relative : recalage adaptatif (hr_recalage_jours) puis écrêtage
+        (hr_plafond). Aucun effet si les deux sont None (défaut D1). apprendre=True (fit, et la
+        préparation de la CV) apprend la référence du recalage sur ces données d'entraînement."""
         plafond = getattr(self, "hr_plafond", None)
-        if plafond is None:
+        jours = getattr(self, "hr_recalage_jours", None)
+        if plafond is None and jours is None:
             return raw
-        daily = raw.daily.copy()
-        for c in self.HR_JOURNALIERES:
-            if c in daily.columns:
-                daily[c] = daily[c].clip(upper=float(plafond))
-        hourly = raw.hourly
+        daily, hourly = raw.daily.copy(), raw.hourly
         if not hourly.empty and "u" in hourly.columns:
             hourly = hourly.copy()
-            hourly["u"] = hourly["u"].clip(upper=float(plafond))
+            if jours is not None:
+                from . import recalage_hr
+                if apprendre or getattr(self, "hr_reference_", None) is None:
+                    if not apprendre:
+                        raise ValueError("hr_recalage_jours : référence absente, appeler fit d'abord")
+                    self.hr_reference_ = recalage_hr.reference(hourly)
+                hourly["u"] = recalage_hr.recaler(hourly, self.hr_reference_, int(jours))
+                # ux journalier = maximum horaire recalé, là où les heures existent
+                ux = hourly.groupby(["station_id", "date"])["u"].max()
+                if "ux" in daily.columns:
+                    cle = pd.MultiIndex.from_arrays([daily["station_id"], daily["date"]])
+                    nouv = ux.reindex(cle).to_numpy(dtype=float)
+                    daily["ux"] = np.where(np.isnan(nouv), daily["ux"].to_numpy(dtype=float), nouv)
+            if plafond is not None:
+                hourly["u"] = hourly["u"].clip(upper=float(plafond))
+        if plafond is not None:
+            for c in self.HR_JOURNALIERES:
+                if c in daily.columns:
+                    daily[c] = daily[c].clip(upper=float(plafond))
         return RawData(daily=daily, hourly=hourly)
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
