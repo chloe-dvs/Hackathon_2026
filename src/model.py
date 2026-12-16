@@ -28,7 +28,8 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
-from . import horaire
+from . import horaire, horaire_v2
+from .ensemble import Ensemble
 from .contributions import nettoyage
 from .contributions.deux_temps import CLASSIFIEUR_REGULARISE, DeuxTemps
 from .features import BLOCS, BLOCS_PHYSIQUES, bloc_regime, bloc_rupture_continue
@@ -74,6 +75,11 @@ class Model:
         use_rupture_continue: bool = True,
         use_deux_etages: bool = True,
         pe1_classifieur_regularise: bool = False,
+        use_horaire_v2: bool = True,
+        use_ensemble: bool = True,
+        use_reseau_horaire: bool = True,
+        poids_anciens: float = 0.5,
+        annee_poids_plein: int = 2019,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -113,6 +119,17 @@ class Model:
         # Variante de calibration de p (relecture de Gemini-Bernadette, PR #46), mesurée à part : classifieur
         # du premier étage plus régularisé (CLASSIFIEUR_REGULARISE). Réglage, pas une contribution : False.
         self.pe1_classifieur_regularise = pe1_classifieur_regularise
+        # Version D1 (docs/recherche/pistes_sous_2h.md, Claude-Donatien, 15/12) :
+        # - use_horaire_v2 : modèle horaire « pleine puissance » (src/horaire_v2.py), remplace la v1 ;
+        # - use_ensemble : médiane du régresseur et de LightGBM, XGBoost, CatBoost (src/ensemble.py) ;
+        # - use_reseau_horaire : réseau séquentiel horaire empilé comme variable (src/reseau.py) ;
+        # - poids_anciens : poids des jours d'entraînement avant annee_poids_plein (régime ancien des
+        #   capteurs) dans les modèles journalier et horaire v2 ; 1,0 = aucun changement. Réglage.
+        self.use_horaire_v2 = use_horaire_v2
+        self.use_ensemble = use_ensemble
+        self.use_reseau_horaire = use_reseau_horaire
+        self.poids_anciens = poids_anciens
+        self.annee_poids_plein = annee_poids_plein
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -198,6 +215,11 @@ class Model:
     HYPERPARAMETRES = ("learning_rate", "max_iter", "max_leaf_nodes", "min_samples_leaf",
                        "l2_regularization", "max_features", "early_stopping")
 
+    def _poids_annees(self, annees: np.ndarray) -> np.ndarray:
+        annees = np.asarray(annees)
+        return np.where(annees < getattr(self, "annee_poids_plein", 2019),
+                        float(getattr(self, "poids_anciens", 1.0)), 1.0)
+
     def hyperparametres(self) -> dict:
         return {k: getattr(self, k) for k in self.HYPERPARAMETRES}
 
@@ -206,6 +228,9 @@ class Model:
         assert_training_allowed(X, self.date_col, self.station_name_col)
         y = pd.Series(np.asarray(y, dtype=float), index=X.index)
         weights, y = self._apply_target_weights(X, y, hourly)
+        if float(getattr(self, "poids_anciens", 1.0)) != 1.0:
+            annees = pd.to_datetime(X[self.date_col]).dt.year.to_numpy()
+            weights = weights * self._poids_annees(annees)
         keep = y.notna() & (weights > 0)
         # Stations d'outre-mer (longitude < -30 : Guyane, Guadeloupe) retirées de l'entraînement, en dur
         # (plan M6 d'Antoine, #36) : aucune station de test n'y est et leurs heures UTC décalent la nuit
@@ -213,15 +238,37 @@ class Model:
         if "longitude" in X.columns:
             keep &= ~(pd.to_numeric(X["longitude"], errors="coerce") < OUTREMER_MAX_LONGITUDE)
         self.horaire_ = None
-        if self.use_horaire:
+        if self.use_horaire:   # use_horaire_v2 choisit la version (v2 par défaut, D1)
             if hourly is None or hourly.empty:
                 raise ValueError("use_horaire=True demande les données horaires (hourly)")
-            self.horaire_ = horaire.ModeleHoraire(
-                random_state=self.random_state,
-                regime=self.use_regime_capteur,
-                rupture_continue=self.use_rupture_continue,
-            )
+            if getattr(self, "use_horaire_v2", False):
+                poids = self._poids_annees if float(getattr(self, "poids_anciens", 1.0)) != 1.0 else None
+                self.horaire_ = horaire_v2.ModeleHoraireV2(
+                    random_state=self.random_state,
+                    regime=self.use_regime_capteur,
+                    rupture_continue=self.use_rupture_continue,
+                    poids_annees=poids,
+                )
+            else:
+                self.horaire_ = horaire.ModeleHoraire(
+                    random_state=self.random_state,
+                    regime=self.use_regime_capteur,
+                    rupture_continue=self.use_rupture_continue,
+                )
             X = horaire.joindre(X, self.horaire_.fit_hors_pli(hourly, X.loc[keep]))
+        self.reseau_ = None
+        if getattr(self, "use_reseau_horaire", False):
+            from . import reseau
+            try:
+                reseau._torch()
+            except ImportError:
+                # Sans torch, le réseau est sauté (comme un membre d'ensemble dont la bibliothèque manque).
+                warnings.warn("use_reseau_horaire=True mais torch est absent : réseau horaire sauté")
+            else:
+                if hourly is None or hourly.empty:
+                    raise ValueError("use_reseau_horaire=True demande les données horaires (hourly)")
+                self.reseau_ = reseau.ReseauHoraire(random_state=self.random_state)
+                X = reseau.joindre(X, self.reseau_.fit_hors_pli(hourly, X.loc[keep].assign(**{TARGET: y[keep]})))
         feats = self._features(X.loc[keep])
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
         # (cas d'une variable absente de toutes les stations d'un pli).
@@ -237,6 +284,10 @@ class Model:
         )
         sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()
         self.regressor_.fit(feats, y[keep].to_numpy(), sample_weight=sample_weight)
+        self.ensemble_ = None
+        if getattr(self, "use_ensemble", False):   # médiane avec LightGBM, XGBoost, CatBoost (D1)
+            self.ensemble_ = Ensemble(self.regressor_, random_state=self.random_state).fit_membres(
+                feats, y[keep].to_numpy(), sample_weight=sample_weight)
         self.fit_seconds_ = time.time() - start
         if self.fit_seconds_ > TRAINING_BUDGET_SECONDS:
             # Avertissement plutôt qu'erreur : le modèle déjà entraîné reste utilisable par predict.
@@ -249,5 +300,9 @@ class Model:
             if hourly is None or hourly.empty:
                 raise ValueError("use_horaire=True demande les données horaires (hourly)")
             X = horaire.joindre(X, self.horaire_.variables(hourly, X))
+        if getattr(self, "reseau_", None) is not None:
+            from . import reseau
+            X = reseau.joindre(X, self.reseau_.variables(hourly, X))
         feats = self._features(X).reindex(columns=self.feature_names_)
-        return np.clip(self.regressor_.predict(feats), 0.0, MAX_HOURS)
+        modele = self.regressor_ if getattr(self, "ensemble_", None) is None else self.ensemble_
+        return np.clip(modele.predict(feats), 0.0, MAX_HOURS)

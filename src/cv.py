@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import sys
 import time
 from pathlib import Path
 
@@ -136,6 +138,14 @@ def main() -> None:
     if a.test:
         fit_s = make_submission(a.train, a.test, a.sample_submission, a.out, params)
         print(f"fit complet : {fit_s:.0f} s ; soumission écrite dans {a.out}")
+    # Sous Windows, Python peut planter en se fermant après un entraînement du réseau horaire sur GPU
+    # (constaté sur le PC d'Antoine, 16/12) : on sort directement, les résultats étant déjà écrits.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.kernel32.TerminateProcess(ctypes.c_void_p(-1), 0)
+    os._exit(0)
 
 
 if __name__ == "__main__":
