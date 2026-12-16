@@ -103,3 +103,17 @@ def test_repli_hgb_traduit_n_estimators():
     X = pd.DataFrame({"a": np.arange(40.0)})
     est = m._ajuster(X, (np.arange(40) % 2).astype(float), None)
     assert est.max_iter == 3 and est.learning_rate == 0.2
+
+
+def test_hr_plafond_ecrete_u_et_defaut_inchange(kit_d1):
+    from src.data import RawData
+    raw = RawData(daily=pd.DataFrame({"um": [80.0, 99.0], "ux": [100.0, 96.0], "un": [50.0, 97.0]}),
+                  hourly=pd.DataFrame({"u": [100.0, 94.0, np.nan]}))
+    assert Model().ecreter_hr(raw) is raw                       # défaut D1 : aucun effet
+    e = Model(hr_plafond=95).ecreter_hr(raw)
+    assert e.hourly["u"].tolist()[:2] == [95.0, 94.0] and np.isnan(e.hourly["u"].iloc[2])
+    assert e.daily["ux"].tolist() == [95.0, 95.0] and e.daily["um"].tolist() == [80.0, 95.0]
+    assert raw.hourly["u"].iloc[0] == 100.0                      # l'original n'est pas modifié
+    train, test = kit_d1
+    pred = Model(hr_plafond=95, use_ensemble=False, use_reseau_horaire=False).fit(train).predict(test)
+    assert pred["dh"].between(0, 24).all()

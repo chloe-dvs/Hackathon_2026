@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from .data import TARGET, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
+from .data import TARGET, RawData, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
 from . import horaire, horaire_v2
 from .ensemble import Ensemble
 from .contributions import nettoyage
@@ -85,6 +85,7 @@ class Model:
         horaire_passe2: bool = True,
         n_plis_horaire: int = 4,
         n_plis_reseau: int = 4,
+        hr_plafond: float | None = None,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -143,6 +144,13 @@ class Model:
         self.horaire_passe2 = horaire_passe2
         self.n_plis_horaire = n_plis_horaire
         self.n_plis_reseau = n_plis_reseau
+        # Écrêtage de l'humidité relative (réglage D3, accord d'Antoine 16/12) : si non None, u horaire
+        # et um / un / ux journaliers sont ramenés à hr_plafond (en %) avant tout calcul de variables,
+        # dans fit, predict et la validation (src/cv.py). Motif, vu sur l'entraînement seul : les heures
+        # à HR >= 99 % passent de 2 à 3 par jour (2015-2022) à 0,7 (2025) alors que HR >= 90 % reste
+        # stable ; écrêter rend les variables insensibles à cette saturation qui disparaît. Transformation
+        # fixe, rien n'est appris. None = D1.
+        self.hr_plafond = hr_plafond
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -188,18 +196,35 @@ class Model:
     # Interface imposée par le kit
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
-        raw = read_dir(train_dir, for_training=True)
+        raw = self.ecreter_hr(read_dir(train_dir, for_training=True))
         daily = add_blocks(raw, self._blocks())
         return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
-        raw = read_dir(test_dir, for_training=False)
+        raw = self.ecreter_hr(read_dir(test_dir, for_training=False))
         X = add_blocks(raw, self._blocks()).drop(columns=[TARGET], errors="ignore")
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
             "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
             "dh": self.predict_frame(X, hourly=raw.hourly),
         })
+
+    HR_JOURNALIERES = ("um", "un", "ux")
+
+    def ecreter_hr(self, raw: RawData) -> RawData:
+        """Écrête l'humidité relative à hr_plafond (aucun effet si None, défaut D1)."""
+        plafond = getattr(self, "hr_plafond", None)
+        if plafond is None:
+            return raw
+        daily = raw.daily.copy()
+        for c in self.HR_JOURNALIERES:
+            if c in daily.columns:
+                daily[c] = daily[c].clip(upper=float(plafond))
+        hourly = raw.hourly
+        if not hourly.empty and "u" in hourly.columns:
+            hourly = hourly.copy()
+            hourly["u"] = hourly["u"].clip(upper=float(plafond))
+        return RawData(daily=daily, hourly=hourly)
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
 
