@@ -8,7 +8,7 @@ INRAE horaires. Un bloc ne fait que des calculs ligne à ligne ou par station-jo
 Fait vérifié sur train/ (14/12) : dh = somme des h horaires de même date_j, heures 1 à 24.
 """
 
-from .glissant import COLONNES_GLISSANT, bloc_glissant
+from .glissant import COLONNES_GLISSANT, bloc_glissant, bloc_glissant_moyennes
 from .horaires import BLOCS, PENSEES
 from .physique import BLOCS_PHYSIQUES
 from .regime import bloc_regime, bloc_rupture_continue
@@ -19,6 +19,7 @@ __all__ = [
     "COLONNES_GLISSANT",
     "PENSEES",
     "bloc_glissant",
+    "bloc_glissant_moyennes",
     "bloc_regime",
     "bloc_rupture_continue",
 ]

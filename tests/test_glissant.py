@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from src.features.glissant import COLONNES_GLISSANT, bloc_glissant
+from src.features.glissant import COLONNES_GLISSANT, bloc_glissant, bloc_glissant_moyennes
 from src.model import Model
 
 
@@ -97,5 +97,38 @@ def test_autocalibration_plafond_hygrometre():
 
 def test_booleen_use_glissant_modele():
     assert Model().use_glissant is True
+    assert Model().glissant_moyennes is False
     assert bloc_glissant in Model()._blocks()
     assert bloc_glissant not in Model(use_glissant=False)._blocks()
+    assert bloc_glissant_moyennes in Model(glissant_moyennes=True)._blocks()
+    assert bloc_glissant not in Model(glissant_moyennes=True)._blocks()
+    assert bloc_glissant_moyennes not in Model(use_glissant=False, glissant_moyennes=True)._blocks()
+
+
+def test_glissant_moyennes_invariant_a_la_troncature():
+    # Fin 2024 + 35 jours début 2026 à pluie constante 0,5 mm/h = 12 mm/jour.
+    d24, h24 = _donnees_synthetiques(pd.date_range("2024-12-20", "2024-12-31"), rr=0.5)
+    d26, h26 = _donnees_synthetiques(pd.date_range("2026-01-01", periods=35), rr=0.5)
+    daily = pd.concat([d24, d26], ignore_index=True)
+    hourly = pd.concat([h24, h26], ignore_index=True)
+
+    sommes = bloc_glissant(daily, hourly, moyennes=False)
+    moy = bloc_glissant_moyennes(daily, hourly)
+
+    i_j1 = daily.index[daily["date"] == pd.Timestamp("2026-01-01")][0]
+    i_j5 = daily.index[daily["date"] == pd.Timestamp("2026-01-05")][0]
+    i_j35 = daily.index[daily["date"] == pd.Timestamp("2026-02-04")][0]
+
+    # Version sommes : biaisée vers le bas sur fenêtre tronquée (j1=12, j5=60 vs j35=360 mm).
+    assert np.isclose(sommes.loc[i_j1, "gl30_rr_somme"], 12.0)
+    assert np.isclose(sommes.loc[i_j5, "gl30_rr_somme"], 60.0)
+    assert np.isclose(sommes.loc[i_j35, "gl30_rr_somme"], 360.0)
+
+    # Version moyennes : 12 mm/jour partout, insensible à la troncature de début d'année.
+    for idx in (i_j1, i_j5, i_j35):
+        assert np.isclose(moy.loc[idx, "gl30_rr_somme"], 12.0)
+        assert np.isclose(moy.loc[idx, "gl7_rr_somme"], 12.0)
+
+    # Les 10 autres colonnes sont strictement identiques entre les deux modes.
+    autres = [c for c in COLONNES_GLISSANT if c not in ("gl30_rr_somme", "gl7_rr_somme")]
+    pd.testing.assert_frame_equal(sommes[autres], moy[autres])

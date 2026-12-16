@@ -72,8 +72,13 @@ def _colonne_num(df: pd.DataFrame, nom: str) -> pd.Series:
     return pd.Series(np.nan, index=df.index, dtype=float)
 
 
-def bloc_glissant(daily: pd.DataFrame, hourly: pd.DataFrame | None) -> pd.DataFrame:
-    """Variables glissantes causales 7 j / 30 j par station, indexées comme `daily`."""
+def bloc_glissant(daily: pd.DataFrame, hourly: pd.DataFrame | None, moyennes: bool = False) -> pd.DataFrame:
+    """Variables glissantes causales 7 j / 30 j par station, indexées comme `daily`.
+
+    moyennes=False (défaut) : cumuls de pluie `gl30_rr_somme` et `gl7_rr_somme` sur la fenêtre.
+    moyennes=True (variante D3) : moyenne journalière de pluie sur les jours disponibles dans la
+    fenêtre (évite le biais vers le bas sur les fenêtres tronquées de début janvier en test).
+    """
     if hourly is None or hourly.empty:
         return pd.DataFrame(index=daily.index)
 
@@ -98,6 +103,7 @@ def bloc_glissant(daily: pd.DataFrame, hourly: pd.DataFrame | None) -> pd.DataFr
         "ti5_sum": ti5_nuit.fillna(0.0).to_numpy(dtype=np.float64),
         "ti5_n": ti5_nuit.notna().to_numpy(dtype=np.float64),
         "rr_sum": rr_val.fillna(0.0).clip(lower=0.0).to_numpy(dtype=np.float64),
+        "rr_n": rr_val.notna().to_numpy(dtype=np.float64),
     }).groupby(KEYS, sort=True).sum()
 
     # Histogramme journalier exact de u (0..100 %) pour calculer p95/p99 sur 30 j en O(N).
@@ -123,6 +129,7 @@ def bloc_glissant(daily: pd.DataFrame, hourly: pd.DataFrame | None) -> pd.DataFr
     ti5_s_all = h_agg["ti5_sum"].to_numpy()
     ti5_n_all = h_agg["ti5_n"].to_numpy()
     rr_s_all = h_agg["rr_sum"].to_numpy()
+    rr_j_all = (h_agg["rr_n"].to_numpy() > 0).astype(np.float64)
 
     _, starts, counts = np.unique(idx_sid, return_index=True, return_counts=True)
     for debut, taille in zip(starts, counts):
@@ -136,7 +143,7 @@ def bloc_glissant(daily: pd.DataFrame, hourly: pd.DataFrame | None) -> pd.DataFr
         res["gl30_u_p99"][sl] = p99
 
         u_ok, u_ge90, u_sum = u_ok_all[sl], u_ge90_all[sl], u_sum_all[sl]
-        ti5_s, ti5_n, rr_s = ti5_s_all[sl], ti5_n_all[sl], rr_s_all[sl]
+        ti5_s, ti5_n, rr_s, rr_j = ti5_s_all[sl], ti5_n_all[sl], rr_s_all[sl], rr_j_all[sl]
 
         w30_uok = _somme_calendaire(d, u_ok, FENETRE_LONGUE)
         w30_u90 = _somme_calendaire(d, u_ge90, FENETRE_LONGUE)
@@ -164,11 +171,24 @@ def bloc_glissant(daily: pd.DataFrame, hourly: pd.DataFrame | None) -> pd.DataFr
             res["gl30_ti5_anom"][sl] = day_ti5 - gl30_ti5
             res["gl30_frac_u90"][sl] = np.where(w30_uok > 0, w30_u90 / w30_uok, np.nan)
             res["gl7_frac_u90"][sl] = np.where(w7_uok > 0, w7_u90 / w7_uok, np.nan)
-            res["gl30_rr_somme"][sl] = _somme_calendaire(d, rr_s, FENETRE_LONGUE)
-            res["gl7_rr_somme"][sl] = _somme_calendaire(d, rr_s, FENETRE_COURTE)
+            w30_rr = _somme_calendaire(d, rr_s, FENETRE_LONGUE)
+            w7_rr = _somme_calendaire(d, rr_s, FENETRE_COURTE)
+            if moyennes:
+                j30 = _somme_calendaire(d, rr_j, FENETRE_LONGUE)
+                j7 = _somme_calendaire(d, rr_j, FENETRE_COURTE)
+                res["gl30_rr_somme"][sl] = np.where(j30 > 0, w30_rr / j30, np.nan)
+                res["gl7_rr_somme"][sl] = np.where(j7 > 0, w7_rr / j7, np.nan)
+            else:
+                res["gl30_rr_somme"][sl] = w30_rr
+                res["gl7_rr_somme"][sl] = w7_rr
 
     agg_df = pd.DataFrame(res, index=h_agg.index).reset_index()
     cles_daily = daily[["station_id"]].assign(date=pd.to_datetime(daily["date"]).dt.normalize())
     out = cles_daily.merge(agg_df, on=KEYS, how="left")
     out.index = daily.index
     return out.drop(columns=KEYS)
+
+
+def bloc_glissant_moyennes(daily: pd.DataFrame, hourly: pd.DataFrame | None) -> pd.DataFrame:
+    """Variante D3 de `bloc_glissant` : pluie moyennée par jour disponible dans la fenêtre."""
+    return bloc_glissant(daily, hourly, moyennes=True)
