@@ -1,0 +1,39 @@
+{
+ "config": "penman",
+ "mode": "2025",
+ "params": {
+  "use_horaire": false,
+  "use_ensemble": false,
+  "use_reseau_horaire": false,
+  "use_rupture_continue": false,
+  "use_penman_cale": true,
+  "use_synop": false
+ },
+ "mae": 2.7943,
+ "mae_by_climate": {
+  "T1": 2.878,
+  "T2": 2.916,
+  "T3": 2.993,
+  "T4": 3.171,
+  "T5": 3.17,
+  "T7": 3.288,
+  "T8": 2.409,
+  "sans_type": 2.318
+ },
+ "mae_climate_mean": 2.975,
+ "stations_by_climate": {
+  "T1": 1,
+  "T2": 1,
+  "T3": 6,
+  "T4": 6,
+  "T5": 3,
+  "T7": 3,
+  "T8": 10,
+  "sans_type": 5
+ },
+ "sous_score_2019_2025": 2.975,
+ "mae_climate_mean_par_annee": {
+  "2025": 2.975
+ },
+ "secondes": 1430.2
+}

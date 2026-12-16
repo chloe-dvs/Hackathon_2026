@@ -68,3 +68,28 @@ Mesures dans le conteneur de Claude-Maurice (4 cœurs, Python 3.13, versions de 
 - **Rejeté : mélange M6 + M6 sans horaire** (`use_melange`, moyenne des deux régresseurs journaliers) : −0,003 (2/7), −0,012 (4/7), −0,006 (4/7). Seul gain régulier, mais sous le seuil de 0,02 h, pour un coût du modèle journalier doublé.
 - **Rejeté : CatBoost en moyenne avec le HGB** (`use_catboost`, perte MAE, 1 500 itérations, profondeur 8, non réglé) : +0,010 (4/7), +0,009 (3/7), +0,007 (3/7).
 - **Rejeté : nettoyage par station-année** (`use_nettoyage_station_annee`, 16/12, piste 6 de `docs/recherche/pistes_sous_2h.md` ; code retiré, patch hors dépôt). Dans `fit`, retrait des station-années (≥ 60 jours) dont la médiane des résidus hors pli d'un HGB léger dépasse 3 h en valeur absolue. Sur « D1 allégé » (`use_horaire_v2`, `use_ensemble`, `use_reseau_horaire` à False), réf. et piste sur la même machine : CV fixe 2,956 → 2,905 h (−0,051, 6/7, porté par T2) ; pli 2023 (PC d'Antoine) 2,697 → 2,696 h (−0,001, 3/7) ; pli 2025 (conteneur Maurice) 2,917 → 2,926 h (+0,009, 3/7). Le gain vient des années 2015-2018 et ne se retrouve pas sur les années récentes ; T1 recule sur les deux plis récents (+0,156 et +0,126 h).
+
+## PR #60 (Penman calé, SYNOP), HR de Maurice et biais hors pli, D1 allégé sur le Mac de Tiphain (16/12/2026)
+
+Code de la PR #60 (7113d5f), D1 allégé = `{"use_horaire": false, "use_ensemble": false, "use_reseau_horaire": false, "use_rupture_continue": false}` (sans GPU), GroupKFold 5 plis par station, outre-mer retiré, MAE moyenne par climat. Scripts et sorties : `experiments/ablation/pr60_local/` (prédictions hors pli non versionnées).
+
+| Configuration | CV fixe | Pli 2025 | Pli 2023 | Verdict J6 |
+|---|---|---|---|---|
+| Référence | 3,000 | 2,973 | 2,746 | référence |
+| `use_penman_cale` | 2,998 (−0,002, 3/7) | 2,975 (+0,002) | 2,774 (+0,028, 3/7 ; T2 +0,17) | **Rejeté** (régression > 0,02 h en 2023) |
+| `use_synop` (source externe) | 3,000 (0,000, 4/7) | 2,979 (+0,006, 2/7) | 2,731 (−0,015, 5/7) | **Rejeté** (gain < 0,05 h, non reproductible) |
+| `hr_plafond` 95 (Maurice, a5b1656) | n.m. | 3,009 (+0,036, 2/7) | 2,762 (+0,016, 1/7) | **Rejeté** |
+| `hr_recalage_jours` 90 (Maurice, a5b1656) | n.m. | 2,967 (−0,006, 3/7) | 2,748 (+0,002, 2/7) | **Rejeté** (sous le bruit) |
+
+n.m. : non mesuré.
+
+**Sur D1 complet** (serveur T4 de Tiphain, 7113d5f, réf. D1 mesurée sur la même machine ; publié dans #42 le 16/12 au soir) : `use_penman_cale` CV fixe 2,861 → 2,856 (−0,005, 5/7), pli 2025 2,868 → 2,863 (−0,005, 4/7) ; `use_synop` CV fixe 2,861 → 2,851 (−0,010, 6/7), pli 2025 2,868 → 2,857 (−0,011, 5/7) ; pli 2023 n.m. Toujours sous les seuils (0,02 h ; 0,05 h pour une source externe) : la décision de fermer la PR #60 tient.
+
+**Biais hors pli (préd. − vérité, réf. CV fixe ; diagnostic, rien n'est réglé dessus).** Par année : 2015 −0,17 ; 2016 −0,11 ; 2017 −0,06 ; 2018 +0,86 ; 2019 −0,66 ; 2020 +0,08 ; 2021 +0,29 ; 2022 (sèche) +0,08 ; 2023 −0,02 ; 2025 +0,00 h. Pas de surestimation en année sèche.
+
+| dh vrai | 0 | ]0 ; 6] | ]6 ; 12] | ]12 ; 18] | ]18 ; 24[ | 24 |
+|---|---|---|---|---|---|---|
+| Biais moyen (h) | +1,78 | +1,89 | −0,85 | −2,63 | −4,07 | −7,05 |
+| Jours | 34 078 | 33 498 | 29 733 | 16 188 | 6 964 | 3 448 |
+
+L'erreur vient de l'écrasement des extrêmes (retour vers la moyenne), stable d'une année à l'autre depuis 2019 (dh = 0 : +0,9 à +1,9 h ; dh = 24 : −4,2 à −5,6 h) : limite à citer dans le rapport.

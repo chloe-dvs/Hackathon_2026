@@ -119,41 +119,37 @@ def test_hr_plafond_ecrete_u_et_defaut_inchange(kit_d1):
     assert pred["dh"].between(0, 24).all()
 
 
-def test_recalage_hr_identite_sur_reference_et_etire_la_queue():
-    from src import recalage_hr as R
-    jours = pd.date_range("2016-01-01", periods=60)
-    # station « ancienne » : queue haute riche en 99-100 ; référence apprise dessus
-    u_anc = np.tile([60, 92, 95, 99, 100, 100], 60 * 4)
-    h = pd.DataFrame({"station_id": 1, "date": np.repeat(jours, 24), "u": u_anc.astype(float)})
-    ref = R.reference(h)
-    assert np.allclose(R.recaler(h, ref, 30, n_min=0.0).iloc[24 * 40:], h["u"].iloc[24 * 40:])   # identité
-    # station « récente » : même forme décalée vers le bas (max 97) -> 97 remonte vers 100, 60 inchangé
-    u_rec = np.tile([60, 90, 92, 96, 97, 97], 60 * 4).astype(float)
-    h2 = pd.DataFrame({"station_id": 2, "date": np.repeat(jours, 24), "u": u_rec})
-    c = R.recaler(h2, ref, 30, n_min=0.0)
-    apres = (h2["date"] > jours[0]).to_numpy()                 # le 1er jour n'a pas de passé
-    assert c[apres & (h2["u"] == 97).to_numpy()].min() > 99 and (c[h2["u"] == 60] == 60).all() and c.max() <= 100
-
-
-def test_hr_recalage_dans_fit_predict(kit_d1):
+def test_moyenne_de_graines(kit_d1):
     train, test = kit_d1
-    m = Model(hr_recalage_jours=30, use_ensemble=False, use_reseau_horaire=False).fit(train)
-    assert m.hr_reference_.shape == (11,)
-    assert m.predict(test)["dh"].between(0, 24).all()
+    params = dict(use_reseau_horaire=False, use_ensemble=False)
+    m = Model(n_graines=3, random_state=7, **params).fit(str(train))
+    assert [g.random_state for g in m.graines_] == [7, 8, 9]
+    assert all(g.n_graines == 1 and g.graines_ is None for g in m.graines_)
+    out = m.predict(str(test))
+    seules = [g.predict(str(test))["dh"].to_numpy() for g in m.graines_]
+    np.testing.assert_allclose(out["dh"].to_numpy(), np.mean(seules, axis=0))
+    assert Model(**params).fit(str(train)).graines_ is None    # défaut : un seul modèle
 
 
-def test_recalage_hr_causal():
-    """Le recalage d'un jour ne dépend que des jours passés de la station (exigence de Donatien)."""
-    from src import recalage_hr as R
-    jours = pd.date_range("2016-01-01", periods=40)
-    rng = np.random.default_rng(0)
-    u = rng.integers(85, 101, 40 * 24).astype(float)
-    h = pd.DataFrame({"station_id": 1, "date": np.repeat(jours, 24), "u": u})
-    ref = R.reference(h)
-    a = R.recaler(h, ref, 10, n_min=0.0)
-    h2 = h.copy()
-    h2.loc[h2["date"] >= jours[20], "u"] = 90.0          # le jour 20 et la suite changent
-    b = R.recaler(h2, ref, 10, n_min=0.0)
-    avant = (h["date"] < jours[20]).to_numpy()
-    assert np.allclose(a[avant], b[avant])                # jours 0-19 inchangés
-    assert np.allclose(a[h["date"] == jours[0]], h["u"][h["date"] == jours[0]])   # 1er jour : rien de passé
+def test_reseau_canaux_d1(kit_d1, monkeypatch):
+    """reseau_canaux_d1=True redonne au réseau les deux canaux de régime du D1 soumis (avant la PR #63)."""
+    from src import reseau
+
+    vus = []
+
+    class Faux:
+        def __init__(self, **kw):
+            vus.append(kw)
+
+        def fit_hors_pli(self, hourly, X):
+            raise RuntimeError("stop")
+
+    monkeypatch.setattr(reseau, "_torch", lambda: None)
+    monkeypatch.setattr(reseau, "ReseauHoraire", Faux)
+    train, _ = kit_d1
+    for d1 in (False, True):
+        with pytest.raises(RuntimeError, match="stop"):
+            Model(use_rupture_continue=False, use_ensemble=False, reseau_canaux_d1=d1).fit(str(train))
+    assert (vus[0]["regime"], vus[0]["rupture_continue"]) == (True, False)
+    assert (vus[1]["regime"], vus[1]["rupture_continue"]) == (True, True)
+    assert reseau.canaux_actifs(True, True)[-2:] == ["regime_post2018", "regime_part_reseau"]

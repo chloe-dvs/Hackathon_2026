@@ -60,7 +60,7 @@ def mae_par_climat(station_id: pd.Series, err: pd.Series, climats_csv: Path = CL
 def preparer(train_dir: str, params: dict, sans_outremer: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Lit train_dir et calcule les blocs une seule fois (ils ne dépendent que des booléens use_*)."""
     modele = Model(**params)
-    raw = modele.ecreter_hr(read_dir(train_dir, for_training=True), apprendre=True)   # D3, sans effet par défaut
+    raw = modele.ecreter_hr(read_dir(train_dir, for_training=True))   # hr_plafond (D3), sans effet par défaut
     df = add_blocks(raw, modele._blocks()).dropna(subset=[TARGET]).reset_index(drop=True)
     if sans_outremer and "longitude" in df.columns:
         df = df[df["longitude"] > OUTREMER_MAX_LONGITUDE].reset_index(drop=True)

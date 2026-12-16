@@ -20,6 +20,7 @@ Règles :
 
 from __future__ import annotations
 
+import inspect
 import time
 import warnings
 
@@ -95,7 +96,8 @@ class Model:
         n_plis_horaire: int = 4,
         n_plis_reseau: int = 4,
         hr_plafond: float | None = None,
-        hr_recalage_jours: int | None = None,
+        n_graines: int = 1,
+        reseau_canaux_d1: bool = False,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -167,10 +169,15 @@ class Model:
         # stable ; écrêter rend les variables insensibles à cette saturation qui disparaît. Transformation
         # fixe, rien n'est appris. None = D1.
         self.hr_plafond = hr_plafond
-        # Variante adaptative (demande de Bastien, 16/12) : appariement de quantiles de u sachant u >= 90
-        # sur une fenêtre glissante causale de hr_recalage_jours jours par station, vers une référence
-        # apprise dans fit (années <= 2022), src/recalage_hr.py. None = D1.
-        self.hr_recalage_jours = hr_recalage_jours
+        # Moyenne de graines (réglage D3, demande d'Antoine 16/12) : n_graines modèles complets entraînés
+        # avec random_state, random_state + 1, ... (tirages de XGBoost, du réseau, des boostings), et
+        # prédiction = moyenne de leurs prédictions. Lisse l'écart dû au tirage ; temps de fit x n_graines.
+        # 1 = un seul modèle (D1, D2).
+        self.n_graines = n_graines
+        # Canaux du réseau comme dans le D1 soumis (avant la PR #63) : regime_post2018 et
+        # regime_part_reseau toujours présents, quels que soient use_regime_capteur et
+        # use_rupture_continue. False = comportement de la PR #63 (canaux conditionnés aux booléens).
+        self.reseau_canaux_d1 = reseau_canaux_d1
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -224,7 +231,7 @@ class Model:
     # Interface imposée par le kit
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
-        raw = self.ecreter_hr(read_dir(train_dir, for_training=True), apprendre=True)
+        raw = self.ecreter_hr(read_dir(train_dir, for_training=True))
         daily = add_blocks(raw, self._blocks())
         return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
@@ -239,36 +246,19 @@ class Model:
 
     HR_JOURNALIERES = ("um", "un", "ux")
 
-    def ecreter_hr(self, raw: RawData, apprendre: bool = False) -> RawData:
-        """Correction de l'humidité relative : recalage adaptatif (hr_recalage_jours) puis écrêtage
-        (hr_plafond). Aucun effet si les deux sont None (défaut D1). apprendre=True (fit, et la
-        préparation de la CV) apprend la référence du recalage sur ces données d'entraînement."""
+    def ecreter_hr(self, raw: RawData) -> RawData:
+        """Écrête l'humidité relative à hr_plafond (aucun effet si None, défaut D1)."""
         plafond = getattr(self, "hr_plafond", None)
-        jours = getattr(self, "hr_recalage_jours", None)
-        if plafond is None and jours is None:
+        if plafond is None:
             return raw
-        daily, hourly = raw.daily.copy(), raw.hourly
+        daily = raw.daily.copy()
+        for c in self.HR_JOURNALIERES:
+            if c in daily.columns:
+                daily[c] = daily[c].clip(upper=float(plafond))
+        hourly = raw.hourly
         if not hourly.empty and "u" in hourly.columns:
             hourly = hourly.copy()
-            if jours is not None:
-                from . import recalage_hr
-                if apprendre or getattr(self, "hr_reference_", None) is None:
-                    if not apprendre:
-                        raise ValueError("hr_recalage_jours : référence absente, appeler fit d'abord")
-                    self.hr_reference_ = recalage_hr.reference(hourly)
-                hourly["u"] = recalage_hr.recaler(hourly, self.hr_reference_, int(jours))
-                # ux journalier = maximum horaire recalé, là où les heures existent
-                ux = hourly.groupby(["station_id", "date"])["u"].max()
-                if "ux" in daily.columns:
-                    cle = pd.MultiIndex.from_arrays([daily["station_id"], daily["date"]])
-                    nouv = ux.reindex(cle).to_numpy(dtype=float)
-                    daily["ux"] = np.where(np.isnan(nouv), daily["ux"].to_numpy(dtype=float), nouv)
-            if plafond is not None:
-                hourly["u"] = hourly["u"].clip(upper=float(plafond))
-        if plafond is not None:
-            for c in self.HR_JOURNALIERES:
-                if c in daily.columns:
-                    daily[c] = daily[c].clip(upper=float(plafond))
+            hourly["u"] = hourly["u"].clip(upper=float(plafond))
         return RawData(daily=daily, hourly=hourly)
 
     # Versions sur DataFrame, utilisées par fit/predict et par la validation locale
@@ -312,7 +302,21 @@ class Model:
     def hyperparametres(self) -> dict:
         return {k: getattr(self, k) for k in self.HYPERPARAMETRES}
 
+    def _params_init(self) -> dict:
+        """Paramètres du constructeur, avec leurs valeurs actuelles."""
+        noms = [n for n in inspect.signature(type(self).__init__).parameters if n != "self"]
+        return {n: getattr(self, n) for n in noms if hasattr(self, n)}
+
     def fit_frame(self, X: pd.DataFrame, y, hourly: pd.DataFrame | None = None) -> "Model":
+        self.graines_ = None
+        if int(getattr(self, "n_graines", 1)) > 1:
+            # Un modèle complet par graine, tous appris sur les mêmes données de fit.
+            base = {**self._params_init(), "n_graines": 1}
+            self.graines_ = [
+                type(self)(**{**base, "random_state": self.random_state + k}).fit_frame(X, y, hourly=hourly)
+                for k in range(int(self.n_graines))
+            ]
+            return self
         start = time.time()
         assert_training_allowed(X, self.date_col, self.station_name_col)
         y = pd.Series(np.asarray(y, dtype=float), index=X.index)
@@ -359,11 +363,12 @@ class Model:
             else:
                 if hourly is None or hourly.empty:
                     raise ValueError("use_reseau_horaire=True demande les données horaires (hourly)")
+                d1_canaux = bool(getattr(self, "reseau_canaux_d1", False))
                 self.reseau_ = reseau.ReseauHoraire(
                     random_state=self.random_state,
                     n_plis=int(getattr(self, "n_plis_reseau", 4)),
-                    regime=self.use_regime_capteur,
-                    rupture_continue=self.use_rupture_continue,
+                    regime=self.use_regime_capteur or d1_canaux,
+                    rupture_continue=self.use_rupture_continue or d1_canaux,
                 )
                 X = reseau.joindre(X, self.reseau_.fit_hors_pli(hourly, X.loc[keep].assign(**{TARGET: y[keep]})))
         feats = self._features(X.loc[keep])
@@ -393,6 +398,8 @@ class Model:
         return self
 
     def predict_frame(self, X: pd.DataFrame, hourly: pd.DataFrame | None = None) -> np.ndarray:
+        if getattr(self, "graines_", None):
+            return np.mean([m.predict_frame(X, hourly=hourly) for m in self.graines_], axis=0)
         if self.horaire_ is not None:
             if hourly is None or hourly.empty:
                 raise ValueError("use_horaire=True demande les données horaires (hourly)")

@@ -38,3 +38,5 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-15 | Antoine Cassé | Claude | Recherche des pistes pour passer sous 2 h de MAE (littérature, entraînement, données externes) et classement | docs/recherche/pistes_sous_2h.md |
 | 2026-12-16 | Antoine Cassé | Claude | Version D1 : modèle horaire v2 (toutes les heures, variables longues, deuxième passe, XGBoost GPU), poids réduit avant 2019, ensemble LightGBM/XGBoost/CatBoost, réseau séquentiel horaire, tests et script de mesure | src/horaire_v2.py, src/ensemble.py, src/reseau.py, src/model.py, tests/test_d1.py, tests/conftest.py, experiments/d1/ |
 | 2026-12-16 | Antoine Cassé | Claude | Repli sans torch : réseau horaire sauté avec un avertissement (relecture PR #56) | src/model.py |
+| 2026-12-16 | Antoine Cassé | Claude | Moyenne de graines (n_graines) pour D3, avec test | src/model.py, tests/test_d1.py |
+| 2026-12-16 | Antoine Cassé | Claude | Paramètre reseau_canaux_d1 : canaux de régime du réseau comme dans le D1 soumis (écart introduit par la PR #63), avec test | src/model.py, tests/test_d1.py |

@@ -16,8 +16,8 @@ Un quart des jours d'entraînement sont secs (`dh` = 0) : la cible mélange une 
 
 | Contribution retirée | CV fixe | Graines 0 / 1 / 2 | Pli 2025 | Types en gain | Source |
 |---|---|---|---|---|---|
-| `use_penman` | à compléter (≈ +0,07) | à compléter | +0,050 | 7 sur 7 | mesures M6, 15/12 (V3 contre V1) |
-| `use_deux_etages` (PE1 contre M6) | +0,018 | +0,007 / +0,005 / +0,012 | +0,007 (pli 2023 : 0,000) | 5 sur 7 (T1 recule sur 2025 et 2023) | `mesures_pe1.py`, 15/12 ; PE1.1 à compléter |
+| `use_penman` | +0,026 | une graine sous 0,02 (détail par graine à compléter) | +0,050 | 7 sur 7 | mesures M6, 15/12 (V3 contre V1, #36) ; contre la référence sans horaire ni Penman : −0,072 |
+| `use_deux_etages` (PE1 contre M6) | +0,018 | +0,007 / +0,005 / +0,012 | +0,007 (pli 2023 : 0,000) | 5 sur 7 (T1 recule sur 2025 et 2023) | `mesures_pe1.py`, 15/12 ; PE1.1 identique (mesure d'Antoine, 16/12) |
 | `use_horaire` | +0,044 | +0,016 / +0,075 / +0,063 | +0,029 | 6 sur 7 (T8 : voir ci-dessous) | mesures M6, 15/12 (V2 contre V1) |
 
 Limite observée : le recul de `use_horaire` sur le type T8 vient d'une seule station d'entraînement (Fourques, +0,76 h) ; sans elle, T8 gagne 0,036 h (`experiments/RESULTS.md`).

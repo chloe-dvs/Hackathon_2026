@@ -26,3 +26,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 - 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Recalage adaptatif de l'HR (src/recalage_hr.py, hr_recalage_jours ; défaut = D1) : code, tests, tri en CV.
 - 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Parade au plantage GPU sur le T4 de l'école : diagnostic (XGBoost 3.x, cuMemCreate), XGBoost 2.1.4 épinglé, essai GPU isolé avec repli CPU pour XGBoost et torch (src/gpu.py), tests.
 - 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Retour à XGBoost 3.4.1 (décision d'Antoine) en gardant l'essai GPU isolé et le repli CPU de src/gpu.py, tests.
+- 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Fusion de main dans Maurice pour la PR #64 : conflits levés, recalage HR retiré (rejeté), seule la parade GPU reste ; tests.
