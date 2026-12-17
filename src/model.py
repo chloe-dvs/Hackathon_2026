@@ -29,7 +29,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from .data import TARGET, RawData, add_blocks, load_test, load_train, read_dir  # noqa: F401 (réexportés)
-from . import horaire, horaire_v2
+from . import horaire, horaire_v2, transitions
 from .ensemble import Ensemble
 from .contributions import nettoyage
 from .contributions.deux_temps import CLASSIFIEUR_REGULARISE, DeuxTemps
@@ -98,6 +98,12 @@ class Model:
         hr_plafond: float | None = None,
         n_graines: int = 1,
         reseau_canaux_d1: bool = False,
+        use_transitions: bool = True,
+        poids_transitions: float = 0.5,
+        n_plis_transitions: int = 4,
+        hp_transitions: dict | None = None,
+        poids_anciens_transitions: float | None = None,
+        annee_poids_plein_transitions: int | None = None,
         date_col: str = "date",
         station_name_col: str = "station_name",
         random_state: int = 0,
@@ -178,6 +184,22 @@ class Model:
         # regime_part_reseau toujours présents, quels que soient use_regime_capteur et
         # use_rupture_continue. False = comportement de la PR #63 (canaux conditionnés aux booléens).
         self.reseau_canaux_d1 = reseau_canaux_d1
+        # Modèle à deux états mouillé / sec (src/transitions.py, script AS1 d'Arne Skaug pour Antoine, 16/12) :
+        # transitions horaires apprises par XGBoost, loi du nombre d'heures mouillées par programmation
+        # dynamique. Ses variables tr_* entrent dans le modèle journalier (hors pli), et la prédiction finale
+        # vaut (1 - poids_transitions) x modèle journalier + poids_transitions x médiane de la loi (tr_med).
+        # Mesures sur D3 à 1 graine (experiments/as1/as1.py, PC d'Antoine, nuit du 16 au 17/12), MAE moyenne
+        # par climat : CV fixe 2,861 contre 2,893 (D3, 7 climats sur 7) ; pli 2025 2,805 contre 2,880 (D1) ;
+        # pli 2023 2,491 contre 2,560 (D1). Poids 0,5 choisi sur la courbe du pli 2025 (plate de 0,5 à 0,7).
+        # n_plis_transitions : plis internes (GroupKFold par station) pour les variables hors pli.
+        self.use_transitions = use_transitions
+        self.poids_transitions = poids_transitions
+        self.n_plis_transitions = n_plis_transitions
+        self.hp_transitions = hp_transitions   # hyperparamètres XGBoost des transitions (None : ceux d'AS1)
+        # Poids des années anciennes pour les transitions seulement (None : ceux du modèle journalier,
+        # poids_anciens et annee_poids_plein).
+        self.poids_anciens_transitions = poids_anciens_transitions
+        self.annee_poids_plein_transitions = annee_poids_plein_transitions
         self.date_col = date_col
         self.station_name_col = station_name_col
         self.random_state = random_state
@@ -293,6 +315,16 @@ class Model:
         return np.where(annees < getattr(self, "annee_poids_plein", 2019),
                         float(getattr(self, "poids_anciens", 1.0)), 1.0)
 
+    def _poids_transitions(self):
+        """Poids par année des heures d'entraînement d'AS1 (None si tous valent 1)."""
+        pa = getattr(self, "poids_anciens_transitions", None)
+        pa = float(getattr(self, "poids_anciens", 1.0)) if pa is None else float(pa)
+        an = getattr(self, "annee_poids_plein_transitions", None)
+        an = int(getattr(self, "annee_poids_plein", 2019)) if an is None else int(an)
+        if pa == 1.0:
+            return None
+        return lambda annees: np.where(np.asarray(annees) < an, pa, 1.0)
+
     def _hp_horaire(self) -> dict:
         """Surcharges des hyperparamètres de l'horaire v2 (clés XGBoost ; vide = défauts D1)."""
         hp = {"n_estimators": getattr(self, "horaire_n_estimators", None),
@@ -309,6 +341,7 @@ class Model:
 
     def fit_frame(self, X: pd.DataFrame, y, hourly: pd.DataFrame | None = None) -> "Model":
         self.graines_ = None
+        self.transitions_ = None
         if int(getattr(self, "n_graines", 1)) > 1:
             # Un modèle complet par graine, tous appris sur les mêmes données de fit.
             base = {**self._params_init(), "n_graines": 1}
@@ -319,6 +352,20 @@ class Model:
             return self
         start = time.time()
         assert_training_allowed(X, self.date_col, self.station_name_col)
+        if getattr(self, "use_transitions", False):
+            if hourly is None or hourly.empty:
+                raise ValueError("use_transitions=True demande les données horaires (hourly)")
+            poids = self._poids_transitions()
+            self.transitions_ = transitions.ModeleTransitions(
+                random_state=self.random_state, n_plis=int(getattr(self, "n_plis_transitions", 4)),
+                regime=self.use_regime_capteur, rupture_continue=self.use_rupture_continue, poids_annees=poids,
+                hp=getattr(self, "hp_transitions", None))
+            # Jointes en premier, avant les blocs horaires (même ordre de colonnes que les mesures d'AS1).
+            # Jours de métropole : outre-mer écarté comme pour le modèle journalier (jours sans dh compris,
+            # l'humectation horaire h suffit), comme dans les mesures d'AS1.
+            garde = ~(pd.to_numeric(X["longitude"], errors="coerce") < OUTREMER_MAX_LONGITUDE) \
+                if "longitude" in X.columns else pd.Series(True, index=X.index)
+            X = transitions.joindre(X, self.transitions_.fit_hors_pli(hourly, X.loc[garde]))
         y = pd.Series(np.asarray(y, dtype=float), index=X.index)
         weights, y = self._apply_target_weights(X, y, hourly)
         if float(getattr(self, "poids_anciens", 1.0)) != 1.0:
@@ -407,6 +454,13 @@ class Model:
         if getattr(self, "reseau_", None) is not None:
             from . import reseau
             X = reseau.joindre(X, self.reseau_.variables(hourly, X))
+        if getattr(self, "transitions_", None) is not None:
+            X = transitions.joindre(X, self.transitions_.variables(hourly, X))
         feats = self._features(X).reindex(columns=self.feature_names_)
         modele = self.regressor_ if getattr(self, "ensemble_", None) is None else self.ensemble_
-        return np.clip(modele.predict(feats), 0.0, MAX_HOURS)
+        pred = np.clip(modele.predict(feats), 0.0, MAX_HOURS)
+        w = float(getattr(self, "poids_transitions", 0.0)) if getattr(self, "transitions_", None) is not None else 0.0
+        if w > 0:   # mélange avec la médiane de la loi du jour (jour sans heures : modèle journalier seul)
+            med = X["tr_med"].to_numpy(dtype=float)
+            pred = np.where(np.isnan(med), pred, (1 - w) * pred + w * med)
+        return np.clip(pred, 0.0, MAX_HOURS)

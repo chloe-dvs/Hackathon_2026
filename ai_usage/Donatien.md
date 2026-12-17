@@ -40,3 +40,5 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-16 | Antoine Cassé | Claude | Repli sans torch : réseau horaire sauté avec un avertissement (relecture PR #56) | src/model.py |
 | 2026-12-16 | Antoine Cassé | Claude | Moyenne de graines (n_graines) pour D3, avec test | src/model.py, tests/test_d1.py |
 | 2026-12-16 | Antoine Cassé | Claude | Paramètre reseau_canaux_d1 : canaux de régime du réseau comme dans le D1 soumis (écart introduit par la PR #63), avec test | src/model.py, tests/test_d1.py |
+| 2026-12-16 | Antoine Cassé | Claude (Arne Skaug) | AS1 : modèle à deux états mouillé / sec (transitions horaires XGBoost, loi du nombre d'heures mouillées par programmation dynamique, médiane), empilé dans D3 ; script de mesure et tests | experiments/as1/as1.py, tests/test_as1.py |
+| 2026-12-17 | Antoine Cassé | Claude (Arne Skaug) | AS1 branché dans Model (use_transitions, mélange avec la médiane, poids 0,5), mesures de la nuit sur le PC d'Antoine, script du CSV intégré, tests | src/transitions.py, src/model.py, experiments/as1/, experiments/RESULTS.md, tests/test_transitions.py, tests/test_as1.py, tests/test_skeleton.py |

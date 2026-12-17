@@ -110,3 +110,26 @@ Même protocole et même référence que la section précédente (7113d5f, D1 al
 
 **Diagnostic des jours secs (OOF de la référence, CV fixe).** Jours secs : 27,5 % des jours, 16,9 % de l'erreur. Jours secs prédits à plus de 2 h : 7 776 jours, 15,8 % de l'erreur ; leur météo est celle des jours humides bien prédits (médianes : u max 98 contre 99 %, u min 58 contre 58 %, pluie 0 contre 0,5 mm) et leur part varie surtout selon la station (capteur). Oracle jours secs parfaits : 2,889 → 2,401 h ; recalibration monotone médiane apprise hors station : 2,889 → 2,890 (aucun gain). Effet du gel au niveau horaire (heures à u ≥ 95) : P(h = 1) = 0,70 si t > 2 °C, 0,54 entre 0 et 2 °C, 0,34 entre −2 et 0 °C, 0,14 sous −2 °C ; à tester dans le modèle horaire.
 
+
+## AS1 : modèle à deux états mouillé / sec, `use_transitions` (Antoine, Claude « Arne Skaug », nuit du 16 au 17/12/2026)
+
+**Idée.** Un seul XGBoost horaire (`reg:logistic` sur `h`) apprend la probabilité d'être mouillé à l'heure t sachant l'état réel de t-1 (variable `etat_prec`, vraie valeur à l'entraînement). En prédiction, il donne a_t = P(mouillé | mouillé avant) et b_t = P(mouillé | sec avant) ; une programmation dynamique sur les 24 heures (chauffe sur la veille) donne la loi complète du nombre d'heures mouillées du jour. Variables `tr_*` : espérance, médiane, P(jour sec), P(≥ 22 h), quartiles. Code : `src/transitions.py` ; mesures : `experiments/as1/as1.py`.
+
+**Protocole.** PC d'Antoine (RTX 5070, versions de `requirements.txt`), mêmes plis que D1 : CV fixe (GroupKFold 5 plis par station), plis 2025 et 2023. Base de l'empilé : D3 à 1 graine. Variables `tr_*` hors pli (GroupKFold interne, 4 plis). MAE moyenne par climat, MAE globale entre parenthèses.
+
+| Variante | CV fixe | Pli 2025 | Pli 2023 |
+|---|---|---|---|
+| D1 (référence, 15-16/12) | 2,898 (2,915) | 2,880 | 2,560 |
+| D3 (3 graines) | 2,893 (2,902) | n.m. | n.m. |
+| D3 à 1 graine, sans AS1 (`--mode ref`, même nuit) | n.m. | 2,870 (2,722) | 2,570 (2,737) |
+| AS1 seul : médiane de la loi, sans poids des années | 2,892 (2,947) | 2,836 (2,713) | 2,511 (2,732) |
+| AS1 seul, poids 0,5 avant 2019 (sorti de l'empilé) | 2,897 (2,931) | 2,815 (2,705) | 2,476 (2,714) |
+| D3 1 graine + variables `tr_*` (empilé) | 2,878 (2,931) | 2,840 (2,705) | 2,553 (2,744) |
+| Mélange 0,25 x médiane + 0,75 x empilé | 2,863 (2,913) | 2,817 (2,687) | 2,515 (2,720) |
+| **Mélange 0,5 (`use_transitions`, `poids_transitions=0.5`)** | **2,861 (2,906)** | **2,805 (2,681)** | **2,491 (2,706)** |
+
+- **Proposé pour le gel (décision d'Antoine) : `use_transitions` avec le mélange 0,5.** −0,032 h contre D3 en CV fixe (7 climats sur 7), −0,075 h et −0,069 h contre D1 sur les plis 2025 et 2023. Mélange 0,5 par climat, CV fixe : T1 3,105, T2 2,354, T3 3,081, T4 3,070, T5 3,244, T7 2,976, T8 2,199 ; pli 2025 : T1 2,672, T2 2,717, T3 2,702, T4 2,984, T5 3,055, T7 3,052, T8 2,454.
+- **Critère J6 contre D3 sans AS1** (même machine, même nuit), pli 2025 : mélange 0,5 2,808 contre 2,870 (−0,062), 6 climats sur 7 (T1 2,677 / 2,760 ; T2 2,712 / 2,789 ; T3 2,701 / 2,832 ; T4 2,982 / 3,125 ; T5 3,073 / 3,026, recul ; T7 3,056 / 3,085 ; T8 2,456 / 2,475). L'empilé seul fait déjà −0,026 (2,844), le mélange −0,036 de plus. Pli 2023 : 2,494 contre 2,570 (−0,076), 6 climats sur 7 et T5 à égalité (T1 3,467 / 3,492 ; T2 2,015 / 2,320 ; T3 2,770 / 2,854 ; T4 2,501 / 2,503 ; T5 2,542 / 2,541 ; T7 2,425 / 2,496 ; T8 1,735 / 1,788) ; empilé seul −0,016 (2,554). Les mélanges de ce paragraphe viennent du second passage de l'empilé (2,808 et 2,494 contre 2,805 et 2,491 au premier).
+- **Poids du mélange** (prédictions hors pli, 2025 / 2023) : 0 → 2,844 / 2,554 ; 0,5 → 2,808 / 2,494 ; 0,6 → 2,806 / 2,486 ; 0,7 → 2,806 / 2,481 ; 0,8 → 2,807 / 2,477 ; 1 → 2,815 / 2,476. En CV fixe : 0,25 → 2,863 ; 0,5 → 2,861 ; 1 → 2,897. L'optimum des plis par année (0,7 à 0,8) ne gagne que 0,007 à 0,009 h sur 0,5 et AS1 seul recule en CV fixe : 0,5 gardé (seuil de 0,02 h). Les mesures des deux passages de l'empilé diffèrent de 0,001 à 0,004 h (GPU).
+- **Réglages d'AS1 seul, sous le seuil de 0,02 h** (2025 / 2023 / fixe) : 800 arbres et pas 0,04 : +0,002 / −0,004 / −0,003 ; 255 feuilles et `min_child_weight` 50 : −0,010 / −0,012 / −0,014 (le meilleur, non retenu) ; 63 feuilles : +0,019 / −0,008 / +0,027 ; `colsample_bytree` 0,5 et `subsample` 0,7 : +0,008 / −0,015 / +0,009 ; poids 0,25 avant 2019 au lieu de 0,5 : −0,008 / +0,010 / +0,005 ; poids 0,5 jusqu'en 2020 : +0,003 / +0,016 / −0,009 ; poids 0,25 jusqu'en 2020 : +0,018 / +0,004 / +0,005 (variantes de poids comparées à AS1 avec le poids 0,5 avant 2019).
+- Fit complet sur le PC d'Antoine (GPU) : D3 + `use_transitions` à 3 graines 58 min (`experiments/as1/csv_integre.py`, CSV identique au mélange mesuré : écart de contrôle 7e-15) ; AS1 seul 89 s. Marge large sous la limite de 6 h.
