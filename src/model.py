@@ -46,6 +46,7 @@ from .external.agera5 import variables_agera5
 from .external.synop import variables_synop
 from .features.decalages import ajouter_decalages
 from .selection import choisir_colonnes
+from .augmentation import augmenter
 
 MAX_HOURS = 24.0
 OUTREMER_MAX_LONGITUDE = -30.0  # Guyane et Guadeloupe : longitude < -30
@@ -126,6 +127,8 @@ class Model:
         use_synop: bool = True,
         synop_complet: bool = True,
         use_agera5: bool = True,
+        use_augmentation: bool = True,
+        augmentation_copies: int = 1,
     ):
         # Blocs de variables horaires et nettoyage de la cible (Claude-pain_d_epice) : un booléen
         # chacun, True par défaut, pour l'étude d'ablation (run.py --params '{"use_x": false}').
@@ -243,6 +246,10 @@ class Model:
         # Source externe AgERA5 (src/external/agera5.py, external_data.md) : indicateurs agro-météo
         # journaliers tirés d'ERA5 (0,1°), maille la plus proche de chaque station.
         self.use_agera5 = use_agera5
+        # Augmentation « capteurs décalés » du modèle journalier (src/augmentation.py) : copies des lignes
+        # d'entraînement avec humidité (±3 %) et température (±0,3 °C) décalées par station et par année.
+        self.use_augmentation = use_augmentation
+        self.augmentation_copies = augmentation_copies
 
     # Blocs de variables (src/features/, Claude-pain_d_epice) : (nom du booléen, fonction).
     # Une fonction bloc(daily, hourly) -> DataFrame de nouvelles colonnes, même index que daily
@@ -480,11 +487,18 @@ class Model:
         self.regressor_ = regresseur(
             loss="absolute_error", random_state=self.random_state, **extra, **self.hyperparametres()
         )
-        self.regressor_.fit(feats, y[keep].to_numpy(), sample_weight=sample_weight)
+        cible = y[keep].to_numpy()
+        if getattr(self, "use_augmentation", False):
+            lignes = X.loc[keep]
+            feats, cible, sample_weight = augmenter(
+                feats, cible, sample_weight, lignes["station_id"].to_numpy(),
+                pd.to_datetime(lignes[self.date_col]).dt.year.to_numpy(),
+                n_copies=int(getattr(self, "augmentation_copies", 1)), random_state=self.random_state)
+        self.regressor_.fit(feats, cible, sample_weight=sample_weight)
         self.ensemble_ = None
         if getattr(self, "use_ensemble", False):   # médiane avec LightGBM, XGBoost, CatBoost (D1)
             self.ensemble_ = Ensemble(self.regressor_, random_state=self.random_state).fit_membres(
-                feats, y[keep].to_numpy(), sample_weight=sample_weight)
+                feats, cible, sample_weight=sample_weight)
         self.fit_seconds_ = time.time() - start
         if self.fit_seconds_ > TRAINING_BUDGET_SECONDS:
             # Avertissement plutôt qu'erreur : le modèle déjà entraîné reste utilisable par predict.
