@@ -21,8 +21,8 @@ Un réseau lit une fenêtre de 48 heures (veille et jour J) de mesures horaires 
 | Contribution retirée | CV fixe | Pli 2025 | Types en gain | Modèle de référence et source |
 |---|---|---|---|---|
 | `use_penman` | +0,026 | +0,050 | 7 sur 7 | M6, 15/12 (V3 contre V1, #36) |
-| `use_horaire_v2` (contre la v1) | +0,023 | à compléter | à compléter | PE1.1 2,956 contre H2 2,933 (PC d'Antoine, 16/12) |
-| `use_reseau_horaire` | +0,034 | à compléter | 6 sur 7 | D1 2,898 contre D1 sans réseau 2,932 (PC d'Antoine, 16/12) |
+| `use_horaire_v2` (contre la v1) | +0,023 | +0,037 | 4 sur 7 (pli 2025) | CV fixe : PE1.1 2,956 contre H2 2,933 (PC d'Antoine) ; pli 2025 : D3 à 1 graine 2,879 contre 2,916 sans horaire v2 (T4, t4-007 et t4-009) |
+| `use_reseau_horaire` | +0,034 | +0,017 | 6 sur 7 (CV fixe), 5 sur 7 (pli 2025) | CV fixe : D1 2,898 contre 2,932 sans réseau (PC d'Antoine) ; pli 2025 : D3 à 1 graine 2,879 contre 2,896 (T4, t4-007 et t4-008) |
 
 Versions successives (MAE moyenne par climat ; score public Kaggle quand la version a été soumise) :
 
