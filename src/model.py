@@ -81,6 +81,7 @@ class Model:
         use_pluie: bool = True,
         use_nuit: bool = True,
         use_veille: bool = True,
+        use_gel: bool = True,
         use_nettoyage: bool = True,
         use_horaire: bool = True,
         use_penman: bool = True,
@@ -137,6 +138,9 @@ class Model:
         self.use_pluie = use_pluie
         self.use_nuit = use_nuit
         self.use_veille = use_veille
+        # Gel et givre (src/features/horaires.py, bloc_gel) : heures t <= 0, givre probable (t <= 0 et u >= 95),
+        # surface i5 <= 0 et u >= 95 ; -0,010 h sur D1 allégée (16/12, aucun type ni année en recul).
+        self.use_gel = use_gel
         self.use_nettoyage = use_nettoyage
         # Famille horaire (Claude-Maurice, décision de Donatien le 15/12) : h prédite heure par heure,
         # sommée sur le jour (plus le nombre d'heures prédites > 0,5 et le maximum horaire, suggestion
@@ -261,6 +265,7 @@ class Model:
         ("use_pluie", BLOCS["pluie"]),
         ("use_nuit", BLOCS["nuit"]),
         ("use_veille", BLOCS["veille"]),
+        ("use_gel", BLOCS["gel"]),
         ("use_penman", BLOCS_PHYSIQUES["penman"]),
         ("use_regime_capteur", bloc_regime),
         ("use_rupture_continue", bloc_rupture_continue),

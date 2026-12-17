@@ -108,6 +108,21 @@ def bloc_veille(daily, hourly):
     return _vers_jour(daily, agg.set_index(KEYS))
 
 
+def bloc_gel(daily, hourly):
+    """Gel et givre : le capteur ne compte pas la glace (P(h = 1 | u >= 95) tombe de 0,70 à 0,14 sous -2 °C)."""
+    colonnes = ["gel_h", "givre_h", "givre_surf_h"]
+    if hourly is None or hourly.empty or not {"station_id", "date", "t", "u", "i5"} <= set(hourly.columns):
+        return pd.DataFrame(np.nan, index=daily.index, columns=colonnes)   # sans horaire : variables vides
+    cles = [hourly["station_id"], hourly["date"]]
+    humide = hourly["u"] >= 95
+    agg = pd.DataFrame({
+        "gel_h": (hourly["t"] <= 0).astype("float32").where(hourly["t"].notna()).groupby(cles).sum(),
+        "givre_h": ((hourly["t"] <= 0) & humide).astype("float32").groupby(cles).sum(),
+        "givre_surf_h": ((hourly["i5"] <= 0) & humide).astype("float32").where(hourly["i5"].notna()).groupby(cles).sum(),
+    }).reset_index()
+    return _vers_jour(daily, agg.set_index(KEYS))
+
+
 def bloc_calendrier(daily, hourly):
     """Saison : la rosée et les pluies suivent un cycle annuel."""
     doy = daily["date"].dt.dayofyear
@@ -121,6 +136,7 @@ BLOCS = {
     "pluie": bloc_pluie,
     "nuit": bloc_nuit,
     "veille": bloc_veille,
+    "gel": bloc_gel,
     "calendrier": bloc_calendrier,
 }
 
