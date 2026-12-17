@@ -98,7 +98,7 @@ class Model:
         hr_plafond: float | None = None,
         n_graines: int = 1,
         reseau_canaux_d1: bool = False,
-        use_transitions: bool = True,
+        use_transitions: bool = False,
         poids_transitions: float = 0.5,
         n_plis_transitions: int = 4,
         hp_transitions: dict | None = None,
@@ -192,6 +192,7 @@ class Model:
         # par climat : CV fixe 2,861 contre 2,893 (D3, 7 climats sur 7) ; pli 2025 2,805 contre 2,880 (D1) ;
         # pli 2023 2,491 contre 2,560 (D1). Poids 0,5 choisi sur la courbe du pli 2025 (plate de 0,5 à 0,7).
         # n_plis_transitions : plis internes (GroupKFold par station) pour les variables hors pli.
+        # Défaut False (17/12) : AS1 fait 2,51531 au public contre 2,48444 pour D3 ; D3 reste la version retenue.
         self.use_transitions = use_transitions
         self.poids_transitions = poids_transitions
         self.n_plis_transitions = n_plis_transitions
