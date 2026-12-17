@@ -153,35 +153,3 @@ def test_reseau_canaux_d1(kit_d1, monkeypatch):
     assert (vus[0]["regime"], vus[0]["rupture_continue"]) == (True, False)
     assert (vus[1]["regime"], vus[1]["rupture_continue"]) == (True, True)
     assert reseau.canaux_actifs(True, True)[-2:] == ["regime_post2018", "regime_part_reseau"]
-
-
-def test_table_v2_gel():
-    """horaire_gel : indicatrices de gel et de givre, NaN si l'entrée manque, absentes par défaut."""
-    dt = pd.date_range("2024-01-01 01:00", periods=6, freq="h")
-    hourly = pd.DataFrame({"station_id": 1, "datetime": dt, "date": (dt - pd.Timedelta(hours=1)).normalize(),
-                           "t": [3.0, 0.5, -0.5, -2.0, np.nan, 1.0], "u": [80, 96, 97, 90, 98, 99.0],
-                           "rr": 0.0, "i5": [2.0, -0.2, -1.0, -3.0, -1.0, np.nan]})
-    jours = pd.DataFrame({"station_id": 1, "date": pd.to_datetime(["2024-01-01"]), "latitude": 45.0,
-                          "longitude": 2.0})
-    assert "gel_t" not in horaire_v2.table_v2(hourly, jours).columns
-    x = horaire_v2.table_v2(hourly, jours, gel=True)
-    np.testing.assert_array_equal(x["gel_t"].to_numpy()[:4], [0, 0, 1, 1])
-    np.testing.assert_array_equal(x["givre"].to_numpy()[:4], [0, 0, 1, 0])
-    assert np.isnan(x.loc[4, "gel_t"]) and np.isnan(x.loc[5, "gel_i5"])
-    assert x.loc[3, "gel_t_6h"] == 2 and x.loc[4, "gel_t_6h"] == 2   # NaN compté 0 dans les cumuls
-
-
-def test_horaire_gel_passe_au_modele(kit_d1, monkeypatch):
-    vus = {}
-    vrai_init = horaire_v2.ModeleHoraireV2.__init__
-
-    def espion(self, *a, **k):
-        vus.update(k)
-        vrai_init(self, *a, **k)
-    monkeypatch.setattr(horaire_v2.ModeleHoraireV2, "__init__", espion)
-    train, test = kit_d1
-    Model(use_ensemble=False, use_reseau_horaire=False).fit(train)
-    assert vus["gel"] is False
-    m = Model(use_ensemble=False, use_reseau_horaire=False, horaire_gel=True).fit(train)
-    assert vus["gel"] is True and "givre_24h" in m.horaire_.colonnes_
-    assert m.predict(test)["dh"].between(0, 24).all()

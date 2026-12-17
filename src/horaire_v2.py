@@ -70,16 +70,8 @@ def _cumul(serie: pd.Series, segment: pd.Series, k: int) -> pd.Series:
     return (c - c.groupby(segment).shift(k).fillna(0)).astype("float32")
 
 
-def _indicatrice(cond: pd.Series, *entrees: pd.Series) -> pd.Series:
-    """1.0 si `cond`, 0.0 sinon, NaN si une des entrées manque (pas de « faux zéro »)."""
-    manque = np.zeros(len(cond), dtype=bool)
-    for e in entrees:
-        manque |= e.isna().to_numpy()
-    return pd.Series(np.where(manque, np.nan, cond.to_numpy(dtype=float)), index=cond.index, dtype="float32")
-
-
 def table_v2(hourly: pd.DataFrame, jours: pd.DataFrame, regime: bool = False,
-             rupture_continue: bool = False, gel: bool = False) -> pd.DataFrame:
+             rupture_continue: bool = False) -> pd.DataFrame:
     """Variables horaires v2 des jours de `jours` (colonnes station_id, date et META)."""
     cles = jours[CLES + [c for c in META if c in jours.columns]].drop_duplicates(CLES)
     h = hourly.merge(cles, on=CLES, how="inner")
@@ -129,18 +121,6 @@ def table_v2(hourly: pd.DataFrame, jours: pd.DataFrame, regime: bool = False,
     nouv["depuis_pluie"] = _compteur_depuis(pluie > 0.2, segment, 96.0)
     nouv["depuis_jour"] = _compteur_depuis(x["soleil"] > 0, segment, 18.0)   # heures depuis le coucher
     nouv["depuis_nuit"] = _compteur_depuis(x["soleil"] <= 0, segment, 18.0)  # heures depuis le lever
-    if gel:
-        # Gel (proposition de pain_d_epice, 16/12) : le capteur d'humectation compte mal la glace
-        # (P(h = 1 | u >= 95) : 0,70 au-dessus de 2 °C, 0,14 sous -2 °C, données d'entraînement).
-        # Indicatrices fixes, rien d'appris : l'arbre coupe net à 0 °C au lieu de combiner t et u.
-        gel_t = _indicatrice(x["t"] <= 0, x["t"])
-        gel_i5 = _indicatrice(x["i5"] <= 0, x["i5"])
-        givre = _indicatrice((x["t"] <= 0) & (x["u"] >= 95), x["t"], x["u"])
-        givre_i5 = _indicatrice((x["i5"] <= 0) & (x["i5_td"] <= 0), x["i5"], x["i5_td"])
-        nouv["gel_t"], nouv["gel_i5"], nouv["givre"], nouv["givre_i5"] = gel_t, gel_i5, givre, givre_i5
-        for nom, serie in (("gel_t", gel_t), ("givre", givre)):
-            for k in (6, 24):
-                nouv[f"{nom}_{k}h"] = _cumul(serie.fillna(0), segment, k)
     rg_jour = x["rg"].fillna(0).where(x["soleil"] > 0, 0.0)
     nouv["rg_24h"] = _cumul(rg_jour, segment, 24)
     nouv["vt_moy6"] = (_cumul(x["vt"].fillna(0), segment, 6) / 6).astype("float32")
@@ -186,7 +166,7 @@ class ModeleHoraireV2:
 
     def __init__(self, random_state: int = 0, n_plis: int = 4, regime: bool = False,
                  rupture_continue: bool = False, passe2: bool = True, poids_annees=None,
-                 moteur: str = "auto", hp: dict | None = None, gel: bool = False):
+                 moteur: str = "auto", hp: dict | None = None):
         self.random_state = random_state
         self.n_plis = n_plis
         self.regime = regime
@@ -195,7 +175,6 @@ class ModeleHoraireV2:
         self.poids_annees = poids_annees   # fonction (années np.ndarray) -> poids, ou None
         self.moteur = moteur
         self.hp = hp
-        self.gel = gel
 
     def _moteur(self) -> str:
         if self.moteur != "auto":
@@ -254,7 +233,7 @@ class ModeleHoraireV2:
     def fit_hors_pli(self, hourly: pd.DataFrame, jours: pd.DataFrame) -> pd.DataFrame:
         self.moteur_ = self._moteur()
         self.device_ = _device_xgb() if self.moteur_ == "xgb" else "cpu"
-        x = table_v2(hourly, jours, self.regime, self.rupture_continue, getattr(self, "gel", False))
+        x = table_v2(hourly, jours, self.regime, self.rupture_continue)
         y = x[HOURLY_TARGET].to_numpy(float)
         appris = (y >= 0) & (y <= 1)   # NaN exclus ; valeurs > 1 = erreurs de mesure (v1)
         if not appris.any():
@@ -274,7 +253,7 @@ class ModeleHoraireV2:
 
     def variables(self, hourly: pd.DataFrame, jours: pd.DataFrame) -> pd.DataFrame:
         x = table_v2(hourly.drop(columns=[HOURLY_TARGET], errors="ignore"), jours,
-                     self.regime, self.rupture_continue, getattr(self, "gel", False))
+                     self.regime, self.rupture_continue)
         if x.empty:
             return pd.DataFrame(columns=COLONNES_JOUR)
         X1 = x[self.colonnes_]
