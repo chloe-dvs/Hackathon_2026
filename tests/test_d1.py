@@ -73,3 +73,83 @@ def test_d1_desactivable(kit_d1):
     train, _ = kit_d1
     m = Model(use_horaire_v2=False, use_ensemble=False).fit(str(train))
     assert m.ensemble_ is None and not isinstance(m.horaire_, horaire_v2.ModeleHoraireV2)
+
+
+def test_reglages_horaire_et_plis_par_params(kit_d1, monkeypatch):
+    """D3 : n_plis, passe 2 et hyperparamètres XGBoost de l'horaire v2 réglables par --params ;
+    défauts = D1 (aucune surcharge, 4 plis, passe 2 active)."""
+    assert Model()._hp_horaire() == {}
+    assert Model(horaire_n_estimators=700, horaire_learning_rate=0.08)._hp_horaire() == {
+        "n_estimators": 700, "learning_rate": 0.08}
+    vus = {}
+    vrai_init = horaire_v2.ModeleHoraireV2.__init__
+
+    def espion(self, *a, **k):
+        vus.update(k)
+        vrai_init(self, *a, **k)
+    monkeypatch.setattr(horaire_v2.ModeleHoraireV2, "__init__", espion)
+    train, _ = kit_d1
+    Model(use_ensemble=False, use_reseau_horaire=False).fit(train)
+    assert vus["n_plis"] == 4 and vus["passe2"] is True and vus["hp"] is None
+    Model(use_ensemble=False, use_reseau_horaire=False, n_plis_horaire=3, horaire_passe2=False,
+          horaire_n_estimators=6).fit(train)
+    assert vus["n_plis"] == 3 and vus["passe2"] is False and vus["hp"] == {"n_estimators": 6}
+
+
+def test_repli_hgb_traduit_n_estimators():
+    m = horaire_v2.ModeleHoraireV2(moteur="hgb", hp={"n_estimators": 3, "learning_rate": 0.2,
+                                                     "max_leaves": 7})
+    m.moteur_ = "hgb"
+    X = pd.DataFrame({"a": np.arange(40.0)})
+    est = m._ajuster(X, (np.arange(40) % 2).astype(float), None)
+    assert est.max_iter == 3 and est.learning_rate == 0.2
+
+
+def test_hr_plafond_ecrete_u_et_defaut_inchange(kit_d1):
+    from src.data import RawData
+    raw = RawData(daily=pd.DataFrame({"um": [80.0, 99.0], "ux": [100.0, 96.0], "un": [50.0, 97.0]}),
+                  hourly=pd.DataFrame({"u": [100.0, 94.0, np.nan]}))
+    assert Model().ecreter_hr(raw) is raw                       # défaut D1 : aucun effet
+    e = Model(hr_plafond=95).ecreter_hr(raw)
+    assert e.hourly["u"].tolist()[:2] == [95.0, 94.0] and np.isnan(e.hourly["u"].iloc[2])
+    assert e.daily["ux"].tolist() == [95.0, 95.0] and e.daily["um"].tolist() == [80.0, 95.0]
+    assert raw.hourly["u"].iloc[0] == 100.0                      # l'original n'est pas modifié
+    train, test = kit_d1
+    pred = Model(hr_plafond=95, use_ensemble=False, use_reseau_horaire=False).fit(train).predict(test)
+    assert pred["dh"].between(0, 24).all()
+
+
+def test_moyenne_de_graines(kit_d1):
+    train, test = kit_d1
+    params = dict(use_reseau_horaire=False, use_ensemble=False)
+    m = Model(n_graines=3, random_state=7, **params).fit(str(train))
+    assert [g.random_state for g in m.graines_] == [7, 8, 9]
+    assert all(g.n_graines == 1 and g.graines_ is None for g in m.graines_)
+    out = m.predict(str(test))
+    seules = [g.predict(str(test))["dh"].to_numpy() for g in m.graines_]
+    np.testing.assert_allclose(out["dh"].to_numpy(), np.mean(seules, axis=0))
+    assert Model(**params).fit(str(train)).graines_ is None    # défaut : un seul modèle
+
+
+def test_reseau_canaux_d1(kit_d1, monkeypatch):
+    """reseau_canaux_d1=True redonne au réseau les deux canaux de régime du D1 soumis (avant la PR #63)."""
+    from src import reseau
+
+    vus = []
+
+    class Faux:
+        def __init__(self, **kw):
+            vus.append(kw)
+
+        def fit_hors_pli(self, hourly, X):
+            raise RuntimeError("stop")
+
+    monkeypatch.setattr(reseau, "_torch", lambda: None)
+    monkeypatch.setattr(reseau, "ReseauHoraire", Faux)
+    train, _ = kit_d1
+    for d1 in (False, True):
+        with pytest.raises(RuntimeError, match="stop"):
+            Model(use_rupture_continue=False, use_ensemble=False, reseau_canaux_d1=d1).fit(str(train))
+    assert (vus[0]["regime"], vus[0]["rupture_continue"]) == (True, False)
+    assert (vus[1]["regime"], vus[1]["rupture_continue"]) == (True, True)
+    assert reseau.canaux_actifs(True, True)[-2:] == ["regime_post2018", "regime_part_reseau"]

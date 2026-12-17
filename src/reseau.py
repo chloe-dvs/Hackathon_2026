@@ -11,7 +11,8 @@ Comme la famille horaire (src/horaire.py) : les variables des jours d'entraînem
 journalier viennent de prédictions hors pli (GroupKFold par station) ; le réseau final, appris sur
 tous les jours d'entraînement, ne sert qu'aux jours à prédire. Normalisation apprise dans fit.
 Latitude et longitude ne sont pas données au réseau (éviter de mémoriser les stations).
-Demande `torch` ; GPU utilisé s'il est disponible (docs/recherche/pistes_sous_2h.md, piste 2).
+Demande `torch` ; GPU utilisé s'il passe l'essai de src/gpu.py (docs/recherche/pistes_sous_2h.md,
+piste 2).
 """
 
 from __future__ import annotations
@@ -26,12 +27,24 @@ from .horaire_v2 import elevation_solaire
 from .features.regime import regime_part_reseau, regime_post2018
 
 COLONNES_JOUR = ["nn_somme", "nn_n05"]
-CANAUX = ["t", "u", "rr", "rg", "vt", "vx", "i5", "dep", "i5_td", "soleil", "h_sin", "h_cos",
-          "doy_sin", "doy_cos", "regime_post2018", "regime_part_reseau", "altitude"]
+CANAUX_BASE = ["t", "u", "rr", "rg", "vt", "vx", "i5", "dep", "i5_td", "soleil", "h_sin", "h_cos",
+               "doy_sin", "doy_cos", "altitude"]
+CANAUX = CANAUX_BASE + ["regime_post2018", "regime_part_reseau"]
 HP = dict(epoques=8, lot=512, lr=2e-3, decroissance=1e-4, largeur=64, poids_bce=4.0)
 
 
-def _canaux_horaires(hourly: pd.DataFrame, meta: pd.DataFrame) -> pd.DataFrame:
+def canaux_actifs(regime: bool = False, rupture_continue: bool = False) -> list[str]:
+    """Liste ordonnée des canaux horaires actifs selon les booléens de régime."""
+    cols = list(CANAUX_BASE)
+    if regime:
+        cols.append("regime_post2018")
+    if rupture_continue:
+        cols.append("regime_part_reseau")
+    return cols
+
+
+def _canaux_horaires(hourly: pd.DataFrame, meta: pd.DataFrame,
+                     regime: bool = False, rupture_continue: bool = False) -> pd.DataFrame:
     h = hourly.merge(meta, on="station_id", how="left")
     x = pd.DataFrame(index=h.index)
     for v in ("t", "u", "rr", "rg", "vt", "vx", "i5"):
@@ -47,13 +60,16 @@ def _canaux_horaires(hourly: pd.DataFrame, meta: pd.DataFrame) -> pd.DataFrame:
     x["h_sin"], x["h_cos"] = np.sin(2 * np.pi * heure / 24), np.cos(2 * np.pi * heure / 24)
     doy = h["date"].dt.day_of_year
     x["doy_sin"], x["doy_cos"] = np.sin(2 * np.pi * doy / 365.25), np.cos(2 * np.pi * doy / 365.25)
-    x["regime_post2018"] = regime_post2018(h["date"]).to_numpy()
-    x["regime_part_reseau"] = regime_part_reseau(h["date"]).to_numpy()
     x["altitude"] = pd.to_numeric(h.get("altitude", np.nan), errors="coerce")
-    return x[CANAUX].astype("float32")
+    if regime:
+        x["regime_post2018"] = regime_post2018(h["date"]).to_numpy()
+    if rupture_continue:
+        x["regime_part_reseau"] = regime_part_reseau(h["date"]).to_numpy()
+    return x[canaux_actifs(regime, rupture_continue)].astype("float32")
 
 
-def fenetres(hourly: pd.DataFrame, jours: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+def fenetres(hourly: pd.DataFrame, jours: pd.DataFrame,
+             regime: bool = False, rupture_continue: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """Tableaux (n_jours, 48, C) des canaux et (n_jours, 24) de h, dans l'ordre des lignes de `jours`.
 
     Une heure absente vaut NaN (la normalisation la met à 0 et un canal masque la signale).
@@ -65,14 +81,14 @@ def fenetres(hourly: pd.DataFrame, jours: pd.DataFrame) -> tuple[np.ndarray, np.
     tous = pd.concat([cles, veilles]).drop_duplicates().reset_index(drop=True)
     index_jour = pd.MultiIndex.from_frame(tous)
     h = hourly.merge(tous, on=CLES, how="inner").reset_index(drop=True)
-    n, C = len(tous), len(CANAUX)
+    n, C = len(tous), len(canaux_actifs(regime, rupture_continue))
     A = np.full((n, 24, C), np.nan, dtype="float32")
     H = np.full((n, 24), np.nan, dtype="float32")
     if len(h):
         lig = index_jour.get_indexer(pd.MultiIndex.from_frame(h[CLES]))
         creneau = ((h["datetime"] - h["date"]) / pd.Timedelta(hours=1)).round().astype(int).to_numpy() - 1
         ok = (lig >= 0) & (creneau >= 0) & (creneau < 24)
-        A[lig[ok], creneau[ok]] = _canaux_horaires(h, meta).to_numpy()[ok]
+        A[lig[ok], creneau[ok]] = _canaux_horaires(h, meta, regime, rupture_continue).to_numpy()[ok]
         if HOURLY_TARGET in h:
             H[lig[ok], creneau[ok]] = pd.to_numeric(h[HOURLY_TARGET], errors="coerce").to_numpy()[ok]
     i_cur = index_jour.get_indexer(pd.MultiIndex.from_frame(cles))
@@ -111,9 +127,12 @@ def _module(torch, C: int, largeur: int):
 
 
 class ReseauHoraire:
-    def __init__(self, random_state: int = 0, n_plis: int = 4, hp: dict | None = None):
+    def __init__(self, random_state: int = 0, n_plis: int = 4, regime: bool = False,
+                 rupture_continue: bool = False, hp: dict | None = None):
         self.random_state = random_state
         self.n_plis = n_plis
+        self.regime = regime
+        self.rupture_continue = rupture_continue
         self.hp = {**HP, **(hp or {})}
 
     # Normalisation (apprise dans fit) et canal masque
@@ -124,10 +143,21 @@ class ReseauHoraire:
         return np.concatenate([Z, manque], axis=2).astype("float32")
 
     def _entrainer(self, Z: np.ndarray, dh: np.ndarray, H: np.ndarray):
+        """Entraîne sur self.device_ ; une erreur CUDA en cours de route fait reprendre sur CPU."""
+        try:
+            return self._entrainer_sur(Z, dh, H, self.device_)
+        except Exception as e:   # erreurs CUDA de torch (noyau absent, mémoire, pilote)
+            if self.device_ == "cpu":
+                raise
+            from .gpu import passer_au_cpu
+            passer_au_cpu("torch", e)
+            self.device_ = "cpu"
+            return self._entrainer_sur(Z, dh, H, "cpu")
+
+    def _entrainer_sur(self, Z: np.ndarray, dh: np.ndarray, H: np.ndarray, dev: str):
         torch = _torch()
         torch.manual_seed(self.random_state)
         rng = np.random.default_rng(self.random_state)
-        dev = self.device_
         net = _module(torch, Z.shape[2], self.hp["largeur"]).to(dev)
         opt = torch.optim.AdamW(net.parameters(), lr=self.hp["lr"], weight_decay=self.hp["decroissance"])
         n, lot = len(Z), self.hp["lot"]
@@ -158,9 +188,10 @@ class ReseauHoraire:
     def _predire(self, net, Z: np.ndarray) -> np.ndarray:
         torch = _torch()
         out = []
+        dev = next(net.parameters()).device   # celui de l'entraînement (repli CPU éventuel)
         with torch.no_grad():
             for i in range(0, len(Z), 4096):
-                out.append(torch.sigmoid(net(torch.from_numpy(Z[i:i + 4096]).to(self.device_))).cpu().numpy())
+                out.append(torch.sigmoid(net(torch.from_numpy(Z[i:i + 4096]).to(dev))).cpu().numpy())
         return np.concatenate(out) if out else np.zeros((0, 24), dtype="float32")
 
     @staticmethod
@@ -169,10 +200,11 @@ class ReseauHoraire:
         return pd.DataFrame({"nn_somme": p.sum(axis=1), "nn_n05": (p > 0.5).sum(axis=1)}, index=idx)
 
     def fit_hors_pli(self, hourly: pd.DataFrame, jours: pd.DataFrame) -> pd.DataFrame:
-        torch = _torch()
-        self.device_ = "cuda" if torch.cuda.is_available() else "cpu"
+        _torch()
+        from .gpu import device_torch
+        self.device_ = device_torch()   # GPU seulement s'il passe l'essai isolé de src/gpu.py
         jours = jours.reset_index(drop=True)
-        X, H = fenetres(hourly, jours)
+        X, H = fenetres(hourly, jours, self.regime, self.rupture_continue)
         dh = pd.to_numeric(jours[TARGET], errors="coerce").to_numpy(float) if TARGET in jours \
             else np.nansum(H, axis=1)
         if np.isnan(dh).any():   # jour sans dh : somme des h disponibles (rare)
@@ -197,7 +229,8 @@ class ReseauHoraire:
 
     def variables(self, hourly: pd.DataFrame, jours: pd.DataFrame) -> pd.DataFrame:
         jours = jours.reset_index(drop=True)
-        X, _ = fenetres(hourly.drop(columns=[HOURLY_TARGET], errors="ignore"), jours)
+        X, _ = fenetres(hourly.drop(columns=[HOURLY_TARGET], errors="ignore"), jours,
+                        self.regime, self.rupture_continue)
         return self._jour(self._predire(self.net_, self._normaliser(X)), jours)
 
 

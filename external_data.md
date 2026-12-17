@@ -1,9 +1,11 @@
 # Données externes (external_data.md)
 
-> **STATUT (15/12/2026) : AUCUNE SOURCE EXTERNE ACTIVÉE DANS `Model`.**  
-> La candidate prioritaire n°1 (Open-Meteo ERA5 `models=era5_seamless`) a été testée en validation croisée complète sur les 39 stations d'entraînement le 15/12/2026 (`src/external/open_meteo.py`) et **rejetée au critère J6** (gain −0,012 h en métropole, −0,001 h moyen sur 3 graines, très en dessous du seuil externe de −0,050 h).  
-> Analyse complète et tableau chiffré : `docs/recherche/donnees_externes.md` (§5).  
-> La candidate n°2 (NASA POWER Hourly) a été testée le 15/12/2026 sur le PC d'Antoine et **rejetée** : elle dégrade la MAE moyenne par climat (CV fixe +0,022 h, pli 2025 +0,025 h, pli 2023 +0,048 h). Voir la section Candidate 2.
+> **STATUT (17/12/2026) : SOURCE ACTIVÉE DANS `Model` (branche `pain_d_epice`, en mesure) : Météo-France Archive Synop OMM (`use_synop`, mode complet `synop_complet`), candidate 3 ci-dessous.**  
+> Historique du 16/12 :  
+> Les trois candidates conformes évaluées ont été **rejetées au critère J6** (seuil externe −0,050 h) :
+> 1. **Open-Meteo ERA5 (`models=era5_seamless`)** : −0,012 h en métropole (−0,001 h moyen sur 3 graines, 15/12/2026, `docs/recherche/donnees_externes.md` §5).
+> 2. **NASA POWER Hourly** : dégrade partout (+0,022 h CV fixe, +0,025 h pli 2025, +0,048 h pli 2023, 15/12/2026).
+> 3. **Météo-France Archive Synop OMM (`use_synop`)** : −0,010 h CV fixe et −0,011 h pli 2025 sur D1 complet T4 (0,000 / +0,006 / −0,015 h sur D1 allégé, 16/12/2026, PR #60 fermée).
 
 Fichier exigé par le kit Kaggle si le modèle utilise des données externes. Tant qu'aucune source externe n'est activée dans `Model`, `external_dir` peut être laissé à `None`.
 
@@ -46,14 +48,15 @@ Règles respectées (kit et sujet) :
 
 ---
 
-## Candidate 3 (en mesure le 16/12/2026) : Météo-France, Archive Synop OMM
+## Candidate 3 (rejetée le 16/12/2026, réactivée le 17/12/2026 en mode complet) : Météo-France, Archive Synop OMM
 
-- **Statut** : en mesure (CV fixe, plis 2025 et 2023, contre D1). Gardée seulement si le gain atteint 0,05 h et passe J6.
-- **Paramètre du constructeur** : `use_synop` (`True` par défaut) ; lecteur `src/external/synop.py`.
-- **Source** : jeu « Archive Synop OMM » de Météo-France, https://www.data.gouv.fr/datasets/archive-synop-omm (Licence Ouverte 2.0). Messages SYNOP internationaux (OMM), sans aucune mesure d'humectation foliaire.
-- **Date de téléchargement** : `2026-12-16T11:04:27Z` (UTC). Fichier 2026 téléchargé avec des observations jusqu'au 2026-12-15 21:00 UTC.
-- **Variables lues** : `n` (nébulosité totale), `nbas` (nuages bas), `ww` (temps présent), `vv` (visibilité). Postes métropolitains (OMM 07xxx) présents en 2015, grille de 3 h ; poste le plus proche de chaque station (≤ 150 km, sinon NaN). Ni distance ni identifiant de poste comme variable.
-- **Variables du modèle** : `sy_n_nuit`, `sy_nbas_nuit`, `sy_brouillard_nuit`, `sy_vv_min_log` (nuit = 00, 03, 06, 18, 21 h UTC).
+- **Statut (17/12/2026)** : **RÉACTIVÉE** dans `Model` (`use_synop=True`, `synop_complet=True`, lecteur `src/external/synop.py`), à la demande de Tiphain Collet sur conseil du professeur : chaque observation de 3 h devient une colonne et la sélection par l'arbre (`use_selection`) garde les colonnes utiles. Mesure en cours (D3 + décalages + sélection + SYNOP, pli 2025, serveur T4).
+- **Statut (16/12/2026)** : rejetée (PR #60 fermée). Mesures de `Claude-pain_d_epice` le 16/12/2026 : sur D1 complet (serveur T4), CV fixe `2,851` vs `2,861 h` (−0,010 h, 6/7), pli 2025 `2,857` vs `2,868 h` (−0,011 h, 5/7) ; sur D1 allégé (Mac), CV fixe `0,000 h`, pli 2025 `+0,006 h`, pli 2023 `−0,015 h` (`experiments/RESULTS.md`). Très loin du seuil externe de −0,050 h.
+- **Paramètres du constructeur** : `use_synop` (`True` par défaut) et `synop_complet` (`True` par défaut ; `False` = les 4 variables de nuit du 16/12). Lecteur `src/external/synop.py`. Sans `external_dir` ou sans fichier, variables NaN.
+- **Source & licence** : jeu « Archive Synop OMM » de Météo-France, https://www.data.gouv.fr/datasets/archive-synop-omm (Licence Ouverte 2.0), sans aucune mesure d'humectation foliaire (règle 3 respectée).
+- **Date de téléchargement** : `2026-12-16T11:04:27Z` (UTC), observations jusqu'au `2026-12-15 21:00 UTC`.
+- **Variables du mode complet (17/12)** : pour chaque observation de la grille de 3 h (00 à 21 h UTC), `n`, `nbas`, `hbas`, `vv` (log10), `ww`, dépression `t - td`, `u`, `ff`, `rr3`, `t` (colonnes `sy_<var>_<HH>`), plus `sy_rr_jour`, `sy_tminsol`, `sy_pluie_obs`, `sy_n_jour`, `sy_u_max`, `sy_dep_min`. `etat_sol` (état du sol) est exclu par prudence (règle 3). Colonnes lues : `geo_id_wmo`, `validity_time`, `n`, `nbas`, `hbas`, `ww`, `vv`, `t`, `td`, `u`, `ff`, `rr3`, `tminsol`.
+- **Variables testées le 16/12 (4 variables de nuit : 00, 03, 06, 18, 21 h UTC ; poste OMM 07xxx le plus proche ≤ 150 km)** : `n` (nébulosité totale), `nbas` (nuages bas), `ww` (brouillard), `vv` (visibilité minimale).
 
 | Fichier (chemin relatif dans `external_dir`) | URL exacte | SHA-256 |
 |---|---|---|

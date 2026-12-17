@@ -56,3 +56,35 @@ def test_table_horaire_avec_et_sans_regime():
     sans = horaire.table(hourly, jours)
     assert "regime_post2018" not in sans.columns
     assert "regime_part_reseau" not in sans.columns
+
+
+def test_reseau_canaux_regime_conditionnes():
+    from src import reseau
+
+    assert reseau.canaux_actifs(False, False) == reseau.CANAUX_BASE
+    assert "regime_post2018" in reseau.canaux_actifs(True, False)
+    assert "regime_part_reseau" not in reseau.canaux_actifs(True, False)
+    assert "regime_part_reseau" in reseau.canaux_actifs(False, True)
+    assert "regime_post2018" not in reseau.canaux_actifs(False, True)
+
+    dt = pd.date_range("2017-12-31 01:00", periods=48, freq="h")
+    hourly = pd.DataFrame({
+        "station_id": 1, "datetime": dt, "date": (dt - pd.Timedelta(hours=1)).normalize(),
+        "t": 5.0, "u": 95.0, "rr": 0.0, "rg": 0.0, "vt": 3.0, "vx": 1.0, "i5": 4.0,
+    })
+    jours = pd.DataFrame({
+        "station_id": [1, 1], "date": pd.to_datetime(["2017-12-31", "2018-01-01"]),
+        "altitude": 100.0, "latitude": 45.0, "longitude": 2.0,
+    })
+    x00, _ = reseau.fenetres(hourly, jours, regime=False, rupture_continue=False)
+    x10, _ = reseau.fenetres(hourly, jours, regime=True, rupture_continue=False)
+    x11, _ = reseau.fenetres(hourly, jours, regime=True, rupture_continue=True)
+    n_base = len(reseau.CANAUX_BASE)
+    assert x00.shape == (2, 48, n_base)
+    assert x10.shape == (2, 48, n_base + 1)
+    assert x11.shape == (2, 48, n_base + 2)
+    # Sans indicateur, les canaux de base sont identiques aux premiers canaux avec indicateurs.
+    assert np.allclose(x00, x11[:, :, :n_base], equal_nan=True)
+    # Avec regime=True seul, le dernier canal vaut 0 en 2017 et 1 en 2018 (heures du jour J).
+    assert np.all(x10[0, 24:, -1] == 0.0)
+    assert np.all(x10[1, 24:, -1] == 1.0)
