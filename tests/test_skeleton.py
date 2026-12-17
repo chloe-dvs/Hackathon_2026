@@ -10,7 +10,7 @@ from src.validation import station_cv
 
 
 # Ces tests n'ont pas de données horaires : blocs horaires et nettoyage désactivés.
-SANS_HORAIRE = {k: False for k in ("use_humidite", "use_rosee", "use_pluie", "use_nuit", "use_veille", "use_nettoyage", "use_horaire", "use_penman", "use_reseau_horaire", "use_transitions")}
+SANS_HORAIRE = {k: False for k in ("use_humidite", "use_rosee", "use_pluie", "use_nuit", "use_veille", "use_nettoyage", "use_horaire", "use_penman", "use_reseau_horaire", "use_transitions", "use_melange_as1")}
 
 
 def make_data(stations=("StationA", "StationB", "StationC", "StationD", "StationE"), years=(2019, 2020)):

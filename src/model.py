@@ -42,6 +42,9 @@ from .features import (
     bloc_rupture_continue,
 )
 from .rules import assert_training_allowed
+from .external.synop import variables_synop
+from .features.decalages import ajouter_decalages
+from .selection import choisir_colonnes
 
 MAX_HOURS = 24.0
 OUTREMER_MAX_LONGITUDE = -30.0  # Guyane et Guadeloupe : longitude < -30
@@ -80,8 +83,8 @@ class Model:
         use_horaire: bool = True,
         use_penman: bool = True,
         use_regime_capteur: bool = True,
-        use_rupture_continue: bool = True,
-        use_glissant: bool = True,
+        use_rupture_continue: bool = False,  # D3 et MIX5.5 : False (M6.1, égalité)
+        use_glissant: bool = False,  # D3 et MIX5.5 : False
         glissant_moyennes: bool = False,
         use_deux_etages: bool = True,
         pe1_classifieur_regularise: bool = False,
@@ -96,9 +99,13 @@ class Model:
         n_plis_horaire: int = 4,
         n_plis_reseau: int = 4,
         hr_plafond: float | None = None,
-        n_graines: int = 1,
-        reseau_canaux_d1: bool = False,
+        n_graines: int = 3,  # D3 et MIX5.5 : 3 graines
+        reseau_canaux_d1: bool = True,  # D3 et MIX5.5
         use_transitions: bool = False,
+        use_melange_as1: bool = True,
+        poids_as1: float = 0.3,
+        use_hiver: bool = True,
+        decalage_hiver: float = 0.83,
         poids_transitions: float = 0.5,
         n_plis_transitions: int = 4,
         hp_transitions: dict | None = None,
@@ -114,6 +121,13 @@ class Model:
         l2_regularization: float = 1.0,
         max_features: float = 0.7,
         early_stopping: bool | str = False,
+        use_decalages: bool = True,
+        decalages: tuple = (1, 2, 3, -1),
+        use_selection: bool = True,
+        selection_part_gain: float = 0.995,
+        selection_max: int = 400,
+        use_synop: bool = True,
+        synop_complet: bool = True,
     ):
         # Blocs de variables horaires et nettoyage de la cible (Claude-pain_d_epice) : un booléen
         # chacun, True par défaut, pour l'étude d'ablation (run.py --params '{"use_x": false}').
@@ -195,6 +209,14 @@ class Model:
         # Défaut False (17/12) : AS1 fait 2,51531 au public contre 2,48444 pour D3 ; D3 reste la version retenue.
         self.use_transitions = use_transitions
         self.poids_transitions = poids_transitions
+        # Version finale (17/12) : mélange (1 - poids_as1) x D3 + poids_as1 x AS1 (AS1 = D3 empilé
+        # avec les transitions, mélangé à 0,5 avec leur médiane), puis décalage d'hiver en dur.
+        # Le décalage vient de sondes Kaggle autorisées à l'oral le 15/12 (paramètre global unique,
+        # tracé dans docs/SOUMISSIONS.md). Appliqués seulement par fit() et predict().
+        self.use_melange_as1 = use_melange_as1
+        self.poids_as1 = poids_as1
+        self.use_hiver = use_hiver
+        self.decalage_hiver = decalage_hiver
         self.n_plis_transitions = n_plis_transitions
         self.hp_transitions = hp_transitions   # hyperparamètres XGBoost des transitions (None : ceux d'AS1)
         # Poids des années anciennes pour les transitions seulement (None : ceux du modèle journalier,
@@ -215,6 +237,19 @@ class Model:
         self.l2_regularization = l2_regularization
         self.max_features = max_features
         self.early_stopping = early_stopping
+        # Passé / futur proches en colonnes (src/features/decalages.py, conseil du professeur, 17/12) :
+        # chaque variable du modèle journalier aux jours t-1, t-2, t-3 et t+1 de la même station.
+        self.use_decalages = use_decalages
+        self.decalages = tuple(decalages)
+        # Réduction de dimension par l'arbre (src/selection.py) : boosting rapide sur toutes les colonnes,
+        # on garde celles qui font selection_part_gain du gain cumulé (au plus selection_max). Appris dans fit.
+        self.use_selection = use_selection
+        self.selection_part_gain = selection_part_gain
+        self.selection_max = selection_max
+        # Source externe SYNOP OMM (src/external/synop.py, external_data.md) ; synop_complet : chaque
+        # observation de 3 h en colonne (l'arbre choisit) au lieu des 4 variables de nuit.
+        self.use_synop = use_synop
+        self.synop_complet = synop_complet
 
     # Blocs de variables (src/features/, Claude-pain_d_epice) : (nom du booléen, fonction).
     # Une fonction bloc(daily, hourly) -> DataFrame de nouvelles colonnes, même index que daily
@@ -255,17 +290,58 @@ class Model:
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
         raw = self.ecreter_hr(read_dir(train_dir, for_training=True))
-        daily = add_blocks(raw, self._blocks())
-        return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
+        base = add_blocks(raw, self._blocks())
+        daily = self.ajouter_externes(base, external_dir)
+        X, y = daily.drop(columns=[TARGET]), daily[TARGET]
+        self.as1_ = None
+        self.fit_frame(X, y, hourly=raw.hourly)
+        if getattr(self, "use_melange_as1", False):
+            start = time.time()
+            noms = set(inspect.signature(Model.__init__).parameters)
+            # AS1 tel que soumis (2,51531) : D3 avec les transitions, sans SYNOP, décalages ni sélection
+            # (version de MIX5.5) ; il reçoit donc les variables sans les colonnes SYNOP.
+            params = {**{k: v for k, v in self._params_init().items() if k in noms},
+                      "use_melange_as1": False, "use_hiver": False, "use_transitions": True,
+                      "use_synop": False, "use_decalages": False, "use_selection": False}
+            self.as1_ = Model(**params).fit_frame(base.drop(columns=[TARGET]), base[TARGET], hourly=raw.hourly)
+            self.fit_seconds_ = getattr(self, "fit_seconds_", 0.0) + time.time() - start
+            if self.fit_seconds_ > TRAINING_BUDGET_SECONDS:
+                warnings.warn(f"Budget d'entraînement de 6 h dépassé : {self.fit_seconds_:.0f} s",
+                              RuntimeWarning, stacklevel=2)
+        return self
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
         raw = self.ecreter_hr(read_dir(test_dir, for_training=False))
-        X = add_blocks(raw, self._blocks()).drop(columns=[TARGET], errors="ignore")
+        base = add_blocks(raw, self._blocks()).drop(columns=[TARGET], errors="ignore")
+        X = self.ajouter_externes(base, external_dir)
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
             "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
-            "dh": self.predict_frame(X, hourly=raw.hourly),
+            "dh": self.finaliser(X, raw.hourly, X_as1=base),
         })
+
+    def ajouter_externes(self, daily: pd.DataFrame, external_dir: str | None) -> pd.DataFrame:
+        """Variables des sources externes activées (lues brutes dans external_dir, NaN si absentes)."""
+        if getattr(self, "use_synop", False) and external_dir is not None:
+            sy = variables_synop(daily, external_dir, bool(getattr(self, "synop_complet", False)))
+            daily = pd.concat([daily.drop(columns=sy.columns, errors="ignore"), sy], axis=1)
+        return daily
+
+    def finaliser(self, X: pd.DataFrame, hourly, X_as1: pd.DataFrame | None = None) -> np.ndarray:
+        """Prédiction finale : D3, mélange avec AS1, puis décalage d'hiver, écrêtée à [0, 24].
+
+        X_as1 : variables sans les sources externes, pour AS1 (par défaut X)."""
+        pred = self.predict_frame(X, hourly=hourly)
+        as1 = getattr(self, "as1_", None)
+        if as1 is not None:
+            w = float(self.poids_as1)
+            pred = np.clip((1 - w) * pred + w * as1.predict_frame(X if X_as1 is None else X_as1, hourly=hourly),
+                           0.0, MAX_HOURS)
+        if getattr(self, "use_hiver", False) and float(self.decalage_hiver) != 0.0:
+            mois = pd.to_datetime(X[self.date_col]).dt.month.to_numpy()
+            hiver = np.isin(mois, (11, 12, 1, 2, 3))
+            pred = np.clip(pred + float(self.decalage_hiver) * hiver, 0.0, MAX_HOURS)
+        return pred
 
     HR_JOURNALIERES = ("um", "un", "ux")
 
@@ -292,6 +368,8 @@ class Model:
         doy = pd.to_datetime(X[self.date_col]).dt.day_of_year.to_numpy()
         feats["doy_sin"] = np.sin(2 * np.pi * doy / 365.25)
         feats["doy_cos"] = np.cos(2 * np.pi * doy / 365.25)
+        if getattr(self, "use_decalages", False):
+            feats = ajouter_decalages(feats, X["station_id"], X[self.date_col], tuple(self.decalages))
         return feats
 
     def _apply_target_weights(self, X: pd.DataFrame, y: pd.Series, hourly) -> tuple[pd.Series, pd.Series]:
@@ -345,7 +423,7 @@ class Model:
         self.transitions_ = None
         if int(getattr(self, "n_graines", 1)) > 1:
             # Un modèle complet par graine, tous appris sur les mêmes données de fit.
-            base = {**self._params_init(), "n_graines": 1}
+            base = {**self._params_init(), "n_graines": 1, "use_melange_as1": False, "use_hiver": False}
             self.graines_ = [
                 type(self)(**{**base, "random_state": self.random_state + k}).fit_frame(X, y, hourly=hourly)
                 for k in range(int(self.n_graines))
@@ -419,10 +497,18 @@ class Model:
                     rupture_continue=self.use_rupture_continue or d1_canaux,
                 )
                 X = reseau.joindre(X, self.reseau_.fit_hors_pli(hourly, X.loc[keep].assign(**{TARGET: y[keep]})))
-        feats = self._features(X.loc[keep])
+        # Variables calculées sur toutes les lignes (les décalages voient aussi les jours sans dh), puis
+        # restreintes aux lignes d'entraînement.
+        feats = self._features(X).loc[keep]
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
         # (cas d'une variable absente de toutes les stations d'un pli).
         feats = feats.loc[:, feats.notna().any()]
+        sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()
+        self.colonnes_avant_selection_ = feats.shape[1]
+        if getattr(self, "use_selection", False):
+            garde = choisir_colonnes(feats, y[keep].to_numpy(), sample_weight, self.random_state,
+                                     float(self.selection_part_gain), int(self.selection_max))
+            feats = feats[garde]
         self.feature_names_ = list(feats.columns)
         regresseur, extra = HistGradientBoostingRegressor, {}
         if getattr(self, "use_deux_etages", False):
@@ -432,7 +518,6 @@ class Model:
         self.regressor_ = regresseur(
             loss="absolute_error", random_state=self.random_state, **extra, **self.hyperparametres()
         )
-        sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()
         self.regressor_.fit(feats, y[keep].to_numpy(), sample_weight=sample_weight)
         self.ensemble_ = None
         if getattr(self, "use_ensemble", False):   # médiane avec LightGBM, XGBoost, CatBoost (D1)

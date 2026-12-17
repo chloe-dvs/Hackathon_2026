@@ -109,12 +109,12 @@ def test_target_weights_only_in_fit(kit, monkeypatch):
         return poids, corrige
 
     monkeypatch.setattr(Model, "TARGET_WEIGHTS", [("use_nettoyage", nettoyage)])
-    model = Model().fit(str(kit[0]))
+    model = Model(use_melange_as1=False, n_graines=1).fit(str(kit[0]))
     assert calls == [(2 * 7, True, True)]         # stations et années de test déjà retirées
     model.predict(str(kit[1]))
     assert len(calls) == 1                        # jamais appelé dans predict
 
-    model_off = Model()
+    model_off = Model(n_graines=1)
     model_off.use_nettoyage = False
     model_off.fit(str(kit[0]))
     assert len(calls) == 1                        # booléen à False : désactivé
@@ -131,7 +131,7 @@ def test_target_weights_in_each_cv_fold(tmp_path, monkeypatch):
         return pd.Series(1.0, index=daily.index), None
 
     monkeypatch.setattr(Model, "TARGET_WEIGHTS", [("use_nettoyage", nettoyage)])
-    run_cv(str(train), {}, n_splits=2, sans_outremer=False)
+    run_cv(str(train), {"n_graines": 1, "use_melange_as1": False}, n_splits=2, sans_outremer=False)
     assert len(seen) == 2 and all(len(s) == 2 for s in seen)   # seulement les stations du pli
 
 
@@ -161,7 +161,7 @@ def test_run_cv_annees_val_et_graines(tmp_path):
 def test_hyperparametres_transmis_au_regresseur(kit):
     train, _ = kit
     m = Model(learning_rate=0.05, max_iter=7, max_leaf_nodes=15, min_samples_leaf=5,
-              l2_regularization=1.0, max_features=0.5, early_stopping=False).fit(str(train))
+              l2_regularization=1.0, max_features=0.5, early_stopping=False, n_graines=1).fit(str(train))
     p = m.regressor_.get_params()
     assert (p["learning_rate"], p["max_iter"], p["max_leaf_nodes"], p["min_samples_leaf"],
             p["l2_regularization"], p["max_features"], p["early_stopping"]) == (0.05, 7, 15, 5, 1.0, 0.5, False)
@@ -286,9 +286,9 @@ def test_outremer_exclu_du_fit_seulement(tmp_path, monkeypatch):
     fit_orig = HistGradientBoostingRegressor.fit
     monkeypatch.setattr(HistGradientBoostingRegressor, "fit",
                         lambda self, X, y, **kw: vus.append(len(X)) or fit_orig(self, X, y, **kw))
-    Model(use_horaire=False, use_deux_etages=False).fit(str(train))
+    Model(use_horaire=False, use_deux_etages=False, use_melange_as1=False, n_graines=1).fit(str(train))
     monkeypatch.setattr("src.model.OUTREMER_MAX_LONGITUDE", -1e9)   # seuil neutralisé
-    Model(use_horaire=False, use_deux_etages=False).fit(str(train))
+    Model(use_horaire=False, use_deux_etages=False, use_melange_as1=False, n_graines=1).fit(str(train))
     monkeypatch.setattr("src.model.OUTREMER_MAX_LONGITUDE", -30.0)
     assert vus == [30, 40]                             # 3 stations x 10 jours, puis 4 x 10
     raw = read_dir(train, for_training=False)

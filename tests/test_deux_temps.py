@@ -67,7 +67,7 @@ def test_model_classifieur_regularise(kit):  # noqa: F811 (fixture importée)
     from src.contributions.deux_temps import CLASSIFIEUR_REGULARISE
     from src.model import Model
     train, _ = kit
-    m = Model(use_horaire=False, max_iter=5, pe1_classifieur_regularise=True).fit(str(train))
+    m = Model(use_horaire=False, max_iter=5, pe1_classifieur_regularise=True, n_graines=1).fit(str(train))
     p = m.regressor_.classifieur_.get_params()
     assert {k: p[k] for k in CLASSIFIEUR_REGULARISE} == CLASSIFIEUR_REGULARISE
     assert m.regressor_.regresseurs_[0].get_params()["max_leaf_nodes"] == 127   # étage 2 inchangé

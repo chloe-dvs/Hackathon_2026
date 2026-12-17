@@ -57,11 +57,13 @@ def mae_par_climat(station_id: pd.Series, err: pd.Series, climats_csv: Path = CL
     }
 
 
-def preparer(train_dir: str, params: dict, sans_outremer: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
+def preparer(train_dir: str, params: dict, sans_outremer: bool = False,
+             external_dir: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Lit train_dir et calcule les blocs une seule fois (ils ne dépendent que des booléens use_*)."""
     modele = Model(**params)
     raw = modele.ecreter_hr(read_dir(train_dir, for_training=True))   # hr_plafond (D3), sans effet par défaut
-    df = add_blocks(raw, modele._blocks()).dropna(subset=[TARGET]).reset_index(drop=True)
+    df = modele.ajouter_externes(add_blocks(raw, modele._blocks()), external_dir)
+    df = df.dropna(subset=[TARGET]).reset_index(drop=True)
     if sans_outremer and "longitude" in df.columns:
         df = df[df["longitude"] > OUTREMER_MAX_LONGITUDE].reset_index(drop=True)
     return df, raw.hourly
@@ -87,16 +89,18 @@ def evaluer(df: pd.DataFrame, hourly: pd.DataFrame, params: dict, n_splits: int 
 
 
 def run_cv(train_dir: str, params: dict, n_splits: int, sans_outremer: bool,
-           annees_val: list[int] | None = None, graine: int | None = None) -> dict:
-    df, hourly = preparer(train_dir, params, sans_outremer)
+           annees_val: list[int] | None = None, graine: int | None = None,
+           external_dir: str | None = None) -> dict:
+    df, hourly = preparer(train_dir, params, sans_outremer, external_dir)
     return evaluer(df, hourly, params, n_splits, annees_val, graine)
 
 
-def make_submission(train_dir: str, test_dir: str, sample_path: str, out: str, params: dict) -> float:
+def make_submission(train_dir: str, test_dir: str, sample_path: str, out: str, params: dict,
+                    external_dir: str | None = None) -> float:
     t0 = time.time()
-    model = Model(**params).fit(train_dir)
+    model = Model(**params).fit(train_dir, external_dir)
     fit_seconds = time.time() - t0
-    pred = model.predict(test_dir)
+    pred = model.predict(test_dir, external_dir)
     pred["id"] = pred["station_id"].astype(str) + "_" + pred["date"].astype(str)
     sample = pd.read_csv(sample_path, dtype={"id": str})
     sub = sample[["id"]].merge(pred[["id", "dh"]], on="id", how="left")
@@ -118,13 +122,14 @@ def main() -> None:
     ap.add_argument("--test")
     ap.add_argument("--sample-submission")
     ap.add_argument("--out", default="soumission.csv")
+    ap.add_argument("--external", default=None, help="external_dir (sources de external_data.md)")
     a = ap.parse_args()
     params = json.loads(a.params)
 
     annees_val = [int(x) for x in a.annees_val.split(",") if x.strip()] or None
     graines = [int(x) for x in a.graines.split(",") if x.strip()]
     if graines:
-        df, hourly = preparer(a.train, params, a.sans_outremer)   # blocs calculés une fois
+        df, hourly = preparer(a.train, params, a.sans_outremer, a.external)   # blocs calculés une fois
         runs = [evaluer(df, hourly, params, a.n_splits, annees_val, g) for g in graines]
         clim = np.array([r["mae_climate_mean"] for r in runs], dtype=float)
         glob = np.array([r["mae"] for r in runs])
@@ -134,10 +139,10 @@ def main() -> None:
                "ecart_type_climate_mean": round(float(clim.std(ddof=1)), 4) if len(runs) > 1 else None,
                "par_graine": runs}
     else:
-        res = run_cv(a.train, params, a.n_splits, a.sans_outremer, annees_val)
+        res = run_cv(a.train, params, a.n_splits, a.sans_outremer, annees_val, external_dir=a.external)
     print(json.dumps(res, indent=1, ensure_ascii=False))
     if a.test:
-        fit_s = make_submission(a.train, a.test, a.sample_submission, a.out, params)
+        fit_s = make_submission(a.train, a.test, a.sample_submission, a.out, params, a.external)
         print(f"fit complet : {fit_s:.0f} s ; soumission écrite dans {a.out}")
     # Sous Windows, Python peut planter en se fermant après un entraînement du réseau horaire sur GPU
     # (constaté sur le PC d'Antoine, 16/12) : on sort directement, les résultats étant déjà écrits.

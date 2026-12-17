@@ -38,9 +38,9 @@ def test_bloc_rupture_continue_valeurs_monotones_et_plateau():
 
 def test_booleen_vrai_par_defaut_et_desactivable():
     assert Model().use_regime_capteur is True
-    assert Model().use_rupture_continue is True
+    assert Model().use_rupture_continue is False   # version finale (MIX5.5)
     assert bloc_regime in Model()._blocks()
-    assert bloc_rupture_continue in Model()._blocks()
+    assert bloc_rupture_continue in Model(use_rupture_continue=True)._blocks()
     assert bloc_regime not in Model(use_regime_capteur=False)._blocks()
     assert bloc_rupture_continue not in Model(use_rupture_continue=False)._blocks()
 

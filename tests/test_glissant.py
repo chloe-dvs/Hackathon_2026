@@ -96,12 +96,12 @@ def test_autocalibration_plafond_hygrometre():
 
 
 def test_booleen_use_glissant_modele():
-    assert Model().use_glissant is True
+    assert Model().use_glissant is False   # version finale (MIX5.5)
     assert Model().glissant_moyennes is False
-    assert bloc_glissant in Model()._blocks()
+    assert bloc_glissant in Model(use_glissant=True)._blocks()
     assert bloc_glissant not in Model(use_glissant=False)._blocks()
-    assert bloc_glissant_moyennes in Model(glissant_moyennes=True)._blocks()
-    assert bloc_glissant not in Model(glissant_moyennes=True)._blocks()
+    assert bloc_glissant_moyennes in Model(use_glissant=True, glissant_moyennes=True)._blocks()
+    assert bloc_glissant not in Model(use_glissant=True, glissant_moyennes=True)._blocks()
     assert bloc_glissant_moyennes not in Model(use_glissant=False, glissant_moyennes=True)._blocks()
 
 
