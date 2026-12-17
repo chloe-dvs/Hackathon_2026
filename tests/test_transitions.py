@@ -11,7 +11,8 @@ from tests.test_data import write_kit_dir
 
 PETIT = {"n_estimators": 5, "max_leaves": 7}
 D3_1G = {"use_rupture_continue": False, "use_glissant": False, "n_graines": 1, "reseau_canaux_d1": True}
-BASE = {**D3_1G, "use_ensemble": False, "use_reseau_horaire": False, "n_plis_horaire": 2}
+BASE = {**D3_1G, "use_ensemble": False, "use_reseau_horaire": False, "n_plis_horaire": 2,
+        "use_melange_as1": False, "use_hiver": False}
 AS1 = {**BASE, "use_transitions": True, "n_plis_transitions": 2}
 
 

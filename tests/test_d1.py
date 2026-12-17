@@ -62,7 +62,7 @@ def test_ensemble_mediane():
 def test_d1_complet_fit_predict(kit_d1):
     pytest.importorskip("torch")
     train, test = kit_d1
-    m = Model(use_reseau_horaire=True, poids_anciens=0.5).fit(str(train))
+    m = Model(use_reseau_horaire=True, poids_anciens=0.5, n_graines=1).fit(str(train))
     assert isinstance(m.horaire_, horaire_v2.ModeleHoraireV2)
     assert m.ensemble_ is not None and {"nn_somme", "hor_somme"} <= set(m.feature_names_)
     out = m.predict(str(test))
@@ -71,7 +71,7 @@ def test_d1_complet_fit_predict(kit_d1):
 
 def test_d1_desactivable(kit_d1):
     train, _ = kit_d1
-    m = Model(use_horaire_v2=False, use_ensemble=False).fit(str(train))
+    m = Model(use_horaire_v2=False, use_ensemble=False, n_graines=1).fit(str(train))
     assert m.ensemble_ is None and not isinstance(m.horaire_, horaire_v2.ModeleHoraireV2)
 
 
@@ -121,14 +121,14 @@ def test_hr_plafond_ecrete_u_et_defaut_inchange(kit_d1):
 
 def test_moyenne_de_graines(kit_d1):
     train, test = kit_d1
-    params = dict(use_reseau_horaire=False, use_ensemble=False)
+    params = dict(use_reseau_horaire=False, use_ensemble=False, use_melange_as1=False, use_hiver=False)
     m = Model(n_graines=3, random_state=7, **params).fit(str(train))
     assert [g.random_state for g in m.graines_] == [7, 8, 9]
     assert all(g.n_graines == 1 and g.graines_ is None for g in m.graines_)
     out = m.predict(str(test))
     seules = [g.predict(str(test))["dh"].to_numpy() for g in m.graines_]
     np.testing.assert_allclose(out["dh"].to_numpy(), np.mean(seules, axis=0))
-    assert Model(**params).fit(str(train)).graines_ is None    # défaut : un seul modèle
+    assert Model(n_graines=1, **params).fit(str(train)).graines_ is None    # n_graines=1 : un seul modèle
 
 
 def test_reseau_canaux_d1(kit_d1, monkeypatch):

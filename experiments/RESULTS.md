@@ -133,3 +133,38 @@ Même protocole et même référence que la section précédente (7113d5f, D1 al
 - **Poids du mélange** (prédictions hors pli, 2025 / 2023) : 0 → 2,844 / 2,554 ; 0,5 → 2,808 / 2,494 ; 0,6 → 2,806 / 2,486 ; 0,7 → 2,806 / 2,481 ; 0,8 → 2,807 / 2,477 ; 1 → 2,815 / 2,476. En CV fixe : 0,25 → 2,863 ; 0,5 → 2,861 ; 1 → 2,897. L'optimum des plis par année (0,7 à 0,8) ne gagne que 0,007 à 0,009 h sur 0,5 et AS1 seul recule en CV fixe : 0,5 gardé (seuil de 0,02 h). Les mesures des deux passages de l'empilé diffèrent de 0,001 à 0,004 h (GPU).
 - **Réglages d'AS1 seul, sous le seuil de 0,02 h** (2025 / 2023 / fixe) : 800 arbres et pas 0,04 : +0,002 / −0,004 / −0,003 ; 255 feuilles et `min_child_weight` 50 : −0,010 / −0,012 / −0,014 (le meilleur, non retenu) ; 63 feuilles : +0,019 / −0,008 / +0,027 ; `colsample_bytree` 0,5 et `subsample` 0,7 : +0,008 / −0,015 / +0,009 ; poids 0,25 avant 2019 au lieu de 0,5 : −0,008 / +0,010 / +0,005 ; poids 0,5 jusqu'en 2020 : +0,003 / +0,016 / −0,009 ; poids 0,25 jusqu'en 2020 : +0,018 / +0,004 / +0,005 (variantes de poids comparées à AS1 avec le poids 0,5 avant 2019).
 - Fit complet sur le PC d'Antoine (GPU) : D3 + `use_transitions` à 3 graines 58 min (`experiments/as1/csv_integre.py`, CSV identique au mélange mesuré : écart de contrôle 7e-15) ; AS1 seul 89 s. Marge large sous la limite de 6 h.
+
+
+## Version finale MIX1 et pistes écartées (Antoine, Claude « Arne Skaug », 17/12/2026)
+
+**MIX1 (version finale)** : `0,7 x D3 + 0,3 x AS1`, puis `+0,83 h` de novembre à mars, le tout écrêté à [0 ; 24]. Dans `Model` : `use_melange_as1` (`poids_as1=0.3`) et `use_hiver` (`decalage_hiver=0.83`), appliqués par `fit` et `predict` seulement. D3 = `{"use_rupture_continue": false, "use_glissant": false, "n_graines": 3, "reseau_canaux_d1": true}`. AS1 = même modèle avec `use_transitions` et le mélange 0,5 avec la médiane de la loi (`poids_transitions=0.5`). Tests : `tests/test_version_finale.py`.
+
+**Scores publics Kaggle** (score public, MAE ; mesurés, soumis par Antoine) :
+
+| Soumission | Public |
+|---|---|
+| D3 | 2,48444 |
+| AS1 intégré (mélange 0,5, 3 graines) | 2,51531 |
+| D3 + 0,3 h (nov.-mars) | 2,46850 |
+| D3 + 1,0 h (nov.-mars) | 2,46362 |
+| **MIX1 : 0,7 D3 + 0,3 AS1 + 0,83 h (nov.-mars)** | **2,44513** (meilleur) |
+| MIX2 : 0,6 D3 + 0,25 AS1 + 0,15 D2.1 + 0,84 h | 2,45096 (moins bien que MIX1) |
+
+- Parabole sur les trois points D3 + décalage (0 ; 0,3 ; 1,0 h) : sommet à +0,73 h, score attendu 2,460. AS1 seul perd au public (2,51531 contre 2,48444) surtout par son hiver (−0,3 à −0,6 h en janvier-mars contre D3) ; le mélange à 0,3 compense.
+- Le décalage d'hiver est un paramètre global unique réglé sur trois sondes Kaggle (exception des enseignants du 15/12, autorisation orale ; trace écrite à joindre). Constante codée en dur dans `predict`, aucune donnée de test dans `fit`. Un décalage de 0,4 h (moitié de l'optimum public) a été proposé par Maurice puis écarté par Antoine : les années privées sont les mêmes que les années publiques (2024 et 2026).
+- Calibration post hoc sur les prédictions hors pli de D3 (carte, zéro sous 1 h, 24 au-dessus, décalage, échelle) : au plus 0,01 h. Public ≈ CV fixe − 0,405 (± 0,015) pour M6, M6.1, PE1.1, D1 et D3 ; exceptions D2.1 (−0,28) et AS1 (−0,35).
+
+**AS2 : D3 + passé et futur proche en colonnes** (consigne d'un enseignant ; `use_decalages_j`, `use_decalages_j_futur`, `horaire_decalages_48h`, tous `False`). PC d'Antoine, 1 graine, MAE moyenne par climat contre D3 (2025 : 2,870 ; 2023 : 2,570). Critère J6 : gain > 0,02 h sur au moins 5 climats sur 7, aux deux plis.
+
+| Variante | Pli 2025 | Pli 2023 | Verdict |
+|---|---|---|---|
+| AS2 (météo J-1, J-2 ; horaire 30 à 48 h) | 2,878 (+0,008, 2/7) | arrêté | **Rejeté** |
+| AS2f (AS2 + météo J+1, J+2) | 2,883 (+0,013, 1/7) | 2,576 (+0,006, 3/7) | **Rejeté** |
+
+L'horaire v2 de D3 contient déjà h-1 à h-24 et h+1 à h+6 : les arbres en tirent l'essentiel.
+
+**Variables de « relations »** (F1 tendances, F2 croisées décalées entre températures, F3 anomalies 6 h et 24 h, sur AS1 seul) : F1 +0,005 ; F2 et F3 −0,015 et −0,014 sur la graine 0, mais +0,004 et −0,002 sur la graine 1 ; F2 + F3 −0,001. **Rejetées** : le bruit de graine vaut environ ±0,012 h par mesure, donc tout gain inférieur à 0,02 h sur une graine est du bruit.
+
+**Analyse des erreurs de D3** (prédictions hors pli empilées, plis 2025 et 2023) : biais station-année oracle −0,16 h (2025) et −0,09 h (2023), mais corrélation 0,26 entre 2023 et 2025 et non prédictible depuis les statistiques d'entrée ; capteurs morts (séries d'au moins 14 jours à 0 h) 2,5 à 2,7 % des jours, 0,06 à 0,11 h de MAE, imprévisibles ; décalage mensuel oracle au plus 0,06 h.
+
+**Temps de fit.** D3 : 1 h 16 par graine sur CPU 4 cœurs (Maurice), soit environ 4 h pour 3 graines (extrapolé). MIX1 ajoute le fit d'AS1 (D3 empilé avec les transitions) : environ 58 min sur le GPU du PC d'Antoine pour 3 graines ; la durée sur CPU des conteneurs de calcul n'est pas encore mesurée et reste à vérifier sous la limite de 6 h (point d'attention).

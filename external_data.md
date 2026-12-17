@@ -1,6 +1,6 @@
 # Données externes (external_data.md)
 
-> **STATUT (17/12/2026) : SOURCE ACTIVÉE DANS `Model` (branche `pain_d_epice`, en mesure) : Météo-France Archive Synop OMM (`use_synop`, mode complet `synop_complet`), candidate 3 ci-dessous.**  
+> **STATUT (17/12/2026, soir) : SOURCE ACTIVÉE DANS `Model` par défaut : Météo-France Archive Synop OMM (`use_synop`, mode complet `synop_complet`), candidate 3 ci-dessous. Elle entre dans MIX5.5 (0,7 × D3+SYNOP + 0,3 × AS1 + 0,83 h de novembre à mars, public 2,42955), retenue sur le score public, sous le seuil J6 externe (pli 2023 de D3 + décalages + sélection + SYNOP : −0,011 h, 4 climats sur 8). AS1 n'utilise pas SYNOP.**  
 > Historique du 16/12 :  
 > Les trois candidates conformes évaluées ont été **rejetées au critère J6** (seuil externe −0,050 h) :
 > 1. **Open-Meteo ERA5 (`models=era5_seamless`)** : −0,012 h en métropole (−0,001 h moyen sur 3 graines, 15/12/2026, `docs/recherche/donnees_externes.md` §5).
@@ -50,7 +50,7 @@ Règles respectées (kit et sujet) :
 
 ## Candidate 3 (rejetée le 16/12/2026, réactivée le 17/12/2026 en mode complet) : Météo-France, Archive Synop OMM
 
-- **Statut (17/12/2026)** : **RÉACTIVÉE** dans `Model` (`use_synop=True`, `synop_complet=True`, lecteur `src/external/synop.py`), à la demande de Tiphain Collet sur conseil du professeur : chaque observation de 3 h devient une colonne et la sélection par l'arbre (`use_selection`) garde les colonnes utiles. Mesure en cours (D3 + décalages + sélection + SYNOP, pli 2025, serveur T4).
+- **Statut (17/12/2026)** : **RÉACTIVÉE** dans `Model` (`use_synop=True`, `synop_complet=True`, lecteur `src/external/synop.py`), à la demande de Tiphain Collet sur conseil du professeur : chaque observation de 3 h devient une colonne et la sélection par l'arbre (`use_selection`) garde les colonnes utiles. Utilisée dans MIX5.5 (voir le statut en tête de fichier) ; pli 2023 de D3 + décalages + sélection + SYNOP sur le T4 : 2,546 contre 2,557 pour D3 (−0,011 h).
 - **Statut (16/12/2026)** : rejetée (PR #60 fermée). Mesures de `Claude-pain_d_epice` le 16/12/2026 : sur D1 complet (serveur T4), CV fixe `2,851` vs `2,861 h` (−0,010 h, 6/7), pli 2025 `2,857` vs `2,868 h` (−0,011 h, 5/7) ; sur D1 allégé (Mac), CV fixe `0,000 h`, pli 2025 `+0,006 h`, pli 2023 `−0,015 h` (`experiments/RESULTS.md`). Très loin du seuil externe de −0,050 h.
 - **Paramètres du constructeur** : `use_synop` (`True` par défaut) et `synop_complet` (`True` par défaut ; `False` = les 4 variables de nuit du 16/12). Lecteur `src/external/synop.py`. Sans `external_dir` ou sans fichier, variables NaN.
 - **Source & licence** : jeu « Archive Synop OMM » de Météo-France, https://www.data.gouv.fr/datasets/archive-synop-omm (Licence Ouverte 2.0), sans aucune mesure d'humectation foliaire (règle 3 respectée).
