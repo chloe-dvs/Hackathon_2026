@@ -93,3 +93,20 @@ n.m. : non mesuré.
 | Jours | 34 078 | 33 498 | 29 733 | 16 188 | 6 964 | 3 448 |
 
 L'erreur vient de l'écrasement des extrêmes (retour vers la moyenne), stable d'une année à l'autre depuis 2019 (dh = 0 : +0,9 à +1,9 h ; dh = 24 : −4,2 à −5,6 h) : limite à citer dans le rapport.
+
+## Modèles non deep, gel, régularisation, poids par station, lat/lon : D1 allégée sur le Mac (16/12/2026 au soir)
+
+Même protocole et même référence que la section précédente (7113d5f, D1 allégée, 3,000 / 2,973 / 2,746 ; scikit-learn 1.7.2 sur le Mac, contre 1.9.1 dans `requirements.txt` : comparer les écarts). Modèles alternatifs mélangés au régresseur par `experiments/ablation/pr60_local/mesure_modele.py` : poids w (grille de 0,1) appris dans `fit` sur 25 % de stations d'entraînement tenues à part, puis modèles réentraînés sur tout le pli. Variables et pondérations : `mesure_gel.py`.
+
+| Piste | CV fixe | Pli 2025 | Pli 2023 | Verdict |
+|---|---|---|---|---|
+| GPBoost 1.8.0 (effet aléatoire par station) | 3,000 (0,000 ; w = 0 dans les 5 plis) | n.m. | n.m. | **Rejeté** : seul, 4,3 à 4,9 h sur les stations tenues à part ; contrôle sur variables brutes 4,92 h contre 3,81 h sans effet station |
+| EBM, interpret-core 0.7.8 | 3,000 (0,000 ; w = 0) | n.m. | n.m. | **Rejeté** |
+| ExtraTrees (300 arbres, feuilles ≥ 20) | 3,007 (+0,007, 1/7) | n.m. | n.m. | **Rejeté** |
+| Variables de gel (heures t ≤ 0 ; t ≤ 0 et u ≥ 95 ; `i5` ≤ 0 et u ≥ 95) | 2,990 (−0,010, 4/7) | 2,962 (−0,011, 5/7) | 2,754 (+0,008, 4/7) | **Rejeté** au niveau journalier |
+| Régularisation forte (`min_samples_leaf` 1000, `max_leaf_nodes` 31, `l2_regularization` 10) | 3,007 (+0,007, 2/7) | n.m. | n.m. | **Rejeté** |
+| Poids égal par station dans `fit` | 3,002 (+0,002, 3/7) | n.m. | n.m. | **Rejeté** |
+| Sans latitude ni longitude | 3,034 (+0,034, 3/7) | 3,021 (+0,048, 1/7) | 2,766 (+0,020, 2/7) | **Rejeté** : les coordonnées portent le gradient climatique |
+
+**Diagnostic des jours secs (OOF de la référence, CV fixe).** Jours secs : 27,5 % des jours, 16,9 % de l'erreur. Jours secs prédits à plus de 2 h : 7 776 jours, 15,8 % de l'erreur ; leur météo est celle des jours humides bien prédits (médianes : u max 98 contre 99 %, u min 58 contre 58 %, pluie 0 contre 0,5 mm) et leur part varie surtout selon la station (capteur). Oracle jours secs parfaits : 2,889 → 2,401 h ; recalibration monotone médiane apprise hors station : 2,889 → 2,890 (aucun gain). Effet du gel au niveau horaire (heures à u ≥ 95) : P(h = 1) = 0,70 si t > 2 °C, 0,54 entre 0 et 2 °C, 0,34 entre −2 et 0 °C, 0,14 sous −2 °C ; à tester dans le modèle horaire.
+

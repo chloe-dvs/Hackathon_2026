@@ -1,0 +1,67 @@
+{
+ "config": "extratrees",
+ "mode": "fixe",
+ "params": {
+  "use_horaire": false,
+  "use_ensemble": false,
+  "use_reseau_horaire": false,
+  "use_rupture_continue": false,
+  "use_penman_cale": false,
+  "use_synop": false
+ },
+ "mae": 2.8932,
+ "mae_by_climate": {
+  "T1": 3.343,
+  "T2": 2.486,
+  "T3": 3.291,
+  "T4": 3.187,
+  "T5": 3.384,
+  "T7": 3.108,
+  "T8": 2.25,
+  "sans_type": 2.99
+ },
+ "mae_climate_mean": 3.007,
+ "stations_by_climate": {
+  "T1": 1,
+  "T2": 1,
+  "T3": 6,
+  "T4": 6,
+  "T5": 3,
+  "T7": 3,
+  "T8": 10,
+  "sans_type": 5
+ },
+ "poids_par_pli": [
+  {
+   "w": 0.1,
+   "mae_base_25": 2.993,
+   "mae_alt_25": 3.174
+  },
+  {
+   "w": 0.2,
+   "mae_base_25": 2.757,
+   "mae_alt_25": 2.921
+  },
+  {
+   "w": 0.0,
+   "mae_base_25": 2.575,
+   "mae_alt_25": 2.855
+  },
+  {
+   "w": 0.0,
+   "mae_base_25": 2.681,
+   "mae_alt_25": 2.945
+  },
+  {
+   "w": 0.0,
+   "mae_base_25": 3.064,
+   "mae_alt_25": 3.233
+  }
+ ],
+ "versions": {
+  "gpboost": "1.8.0",
+  "interpret": "0.7.8",
+  "sklearn": "1.7.2"
+ },
+ "secondes": 1923.5
+}
