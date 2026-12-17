@@ -1,6 +1,7 @@
 # Données externes (external_data.md)
 
 > **STATUT (17/12/2026) : SOURCE ACTIVÉE DANS `Model` (branche `pain_d_epice`, en mesure) : Météo-France Archive Synop OMM (`use_synop`, mode complet `synop_complet`), candidate 3 ci-dessous.**  
+> Source 4 en mesure (17/12/2026) : AgERA5 (Copernicus CDS, `use_agera5`), section « Candidate 4 » en fin de fichier.  
 > Historique du 16/12 :  
 > Les trois candidates conformes évaluées ont été **rejetées au critère J6** (seuil externe −0,050 h) :
 > 1. **Open-Meteo ERA5 (`models=era5_seamless`)** : −0,012 h en métropole (−0,001 h moyen sur 3 graines, 15/12/2026, `docs/recherche/donnees_externes.md` §5).
@@ -73,3 +74,15 @@ Règles respectées (kit et sujet) :
 | `synop/synop_2025.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2025.csv.gz | `e2ff8543d4009e39c30367ba2c663b6b099b71ac6965c301429d90a56f65b929` |
 | `synop/synop_2026.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2026.csv.gz | `041dc6b36f311dcfd387412f2841e05e204a86339f5f82dc12d91cac7c6d009f` |
 | `synop/postes_synop.geojson` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/OBS/SYNOP/postes_synop.geojson | `a2f691c6c3c768105182a4d8d6993d1c9ddc62624555f2984a9ae9ee11d953f5` |
+
+---
+
+## Candidate 4 (en mesure le 17/12/2026) : AgERA5, indicateurs agro-météorologiques Copernicus
+
+- **Statut** : en mesure (preuve de concept sur le serveur T4, pli 2025). Paramètre du constructeur `use_agera5` (`True` par défaut), lecteur `src/external/agera5.py`, téléchargement `scripts/telecharger_agera5.py`.
+- **Source & licence** : Copernicus Climate Change Service, « Agrometeorological indicators from 1979 to present derived from reanalysis » (AgERA5) v2.0, https://cds.climate.copernicus.eu/datasets/sis-agrometeorological-indicators (DOI 10.24381/cds.6c68c9bb, licence CC-BY 4.0, acceptée sur le CDS). Indicateurs journaliers tirés d'ERA5 sur une grille de 0,1° ; aucune mesure d'humectation foliaire (règle 3).
+- **Date de téléchargement** : 17/12/2026 (date de chaque fichier : date de modification dans `external_dir`). Zone : N 51,5 / O −5,5 / S 41 / E 10 ; années 2015 à 2026 ; version `2_0`.
+- **Requête** (API `cdsapi`, jeu `sis-agrometeorological-indicators`) : une requête par variable et par année (`format` zip, `area`, `version` 2_0) ; URL de l'API : https://cds.climate.copernicus.eu/api. Le CDS ne fournit pas d'URL de fichier fixe : la requête exacte de chaque fichier est dans `scripts/telecharger_agera5.py` (dictionnaire `VARIABLES`).
+- **Fichiers** : `agera5/<nom>/<annee>.zip` (zip brut du CDS, un NetCDF4 par jour), `<nom>` parmi `nebulosite`, `rosee`, `hr_06`, `hr_09`, `hr_12`, `hr_15`, `hr_18`, `hr_max`, `hr_min`, `pluie`, `duree_pluie`, `rayonnement`, `tension_vapeur`, `dpv`, `et0`, `vent`, `tmin_nuit`, `tmoy_nuit`.
+- **Variables du modèle** : `ag_<nom>`, maille la plus proche de chaque station (NaN hors grille, outre-mer compris). Latence du CDS d'environ 8 jours : les derniers jours de 2026 peuvent manquer (NaN tolérés).
+

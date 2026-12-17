@@ -42,6 +42,7 @@ from .features import (
     bloc_rupture_continue,
 )
 from .rules import assert_training_allowed
+from .external.agera5 import variables_agera5
 from .external.synop import variables_synop
 from .features.decalages import ajouter_decalages
 from .selection import choisir_colonnes
@@ -124,6 +125,7 @@ class Model:
         selection_max: int = 400,
         use_synop: bool = True,
         synop_complet: bool = True,
+        use_agera5: bool = True,
     ):
         # Blocs de variables horaires et nettoyage de la cible (Claude-pain_d_epice) : un booléen
         # chacun, True par défaut, pour l'étude d'ablation (run.py --params '{"use_x": false}').
@@ -238,6 +240,9 @@ class Model:
         # observation de 3 h en colonne (l'arbre choisit) au lieu des 4 variables de nuit.
         self.use_synop = use_synop
         self.synop_complet = synop_complet
+        # Source externe AgERA5 (src/external/agera5.py, external_data.md) : indicateurs agro-météo
+        # journaliers tirés d'ERA5 (0,1°), maille la plus proche de chaque station.
+        self.use_agera5 = use_agera5
 
     # Blocs de variables (src/features/, Claude-pain_d_epice) : (nom du booléen, fonction).
     # Une fonction bloc(daily, hourly) -> DataFrame de nouvelles colonnes, même index que daily
@@ -295,6 +300,9 @@ class Model:
         if getattr(self, "use_synop", False) and external_dir is not None:
             sy = variables_synop(daily, external_dir, bool(getattr(self, "synop_complet", False)))
             daily = pd.concat([daily.drop(columns=sy.columns, errors="ignore"), sy], axis=1)
+        if getattr(self, "use_agera5", False) and external_dir is not None:
+            ag = variables_agera5(daily, external_dir)
+            daily = pd.concat([daily.drop(columns=ag.columns, errors="ignore"), ag], axis=1)
         return daily
 
     HR_JOURNALIERES = ("um", "un", "ux")
