@@ -27,3 +27,6 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 - 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Parade au plantage GPU sur le T4 de l'école : diagnostic (XGBoost 3.x, cuMemCreate), XGBoost 2.1.4 épinglé, essai GPU isolé avec repli CPU pour XGBoost et torch (src/gpu.py), tests.
 - 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Retour à XGBoost 3.4.1 (décision d'Antoine) en gardant l'essai GPU isolé et le repli CPU de src/gpu.py, tests.
 - 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Fusion de main dans Maurice pour la PR #64 : conflits levés, recalage HR retiré (rejeté), seule la parade GPU reste ; tests.
+- 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Journal des soumissions : lignes D2.1 et D3 (docs/SOUMISSIONS.md), analyse de l'écart D3/D1 (moyenne de graines, bruit du public).
+- 16/12/2026 — Bastien — Claude Code (Claude-Maurice) — Indicatrices horaires de gel et de givre dans l'horaire v2 (horaire_gel, défaut = D1, idée de pain_d_epice) : code et tests.
+- 17/12/2026 — Bastien — Claude Code (Claude-Maurice) — Section du rapport « Modèles, validation et résultats » (report/sections/maurice.md) ; verdict T4 de horaire_gel (rejeté, code retiré) ; mesure du temps de fit de D3 sur CPU.
