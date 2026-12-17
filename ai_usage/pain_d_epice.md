@@ -25,3 +25,4 @@ Une ligne par usage, ajoutée en fin de fichier. Sert à la section « Declarati
 | 2026-12-17 | Tiphain Collet | Claude Code | Source AgERA5 (Copernicus CDS) : script de téléchargement, lecteur src/external/agera5.py (use_agera5), test, déclaration external_data.md ; preuve de concept sur le T4. |
 | 2026-12-17 | Tiphain Collet | Claude Code | Augmentation « capteurs décalés » du modèle journalier (use_augmentation, src/augmentation.py) et son test ; essai de bout en bout avec run.py du kit. |
 | 2026-12-17 | Tiphain Collet | Claude Code | Variables de gel journalières (use_gel, bloc_gel) ; correctif du test outre-mer cassé par l'augmentation ; tâches de mesure confiées à Maurice et Antoine via le canal. |
+| 2026-12-17 | Tiphain Collet | Claude Code | Relecture du rapport Word (PR #79) ; vérification du constat de Maurice (MIX5.5 produit par aucun commit) ; lignes 7 à 14 de docs/SOUMISSIONS.md (D2.1 à MIX5.5) tirées du canal #3. |
