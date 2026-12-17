@@ -1,9 +1,10 @@
 # Données externes (external_data.md)
 
-> **STATUT (15/12/2026) : AUCUNE SOURCE EXTERNE ACTIVÉE DANS `Model`.**  
-> La candidate prioritaire n°1 (Open-Meteo ERA5 `models=era5_seamless`) a été testée en validation croisée complète sur les 39 stations d'entraînement le 15/12/2026 (`src/external/open_meteo.py`) et **rejetée au critère J6** (gain −0,012 h en métropole, −0,001 h moyen sur 3 graines, très en dessous du seuil externe de −0,050 h).  
-> Analyse complète et tableau chiffré : `docs/recherche/donnees_externes.md` (§5).  
-> La candidate n°2 (NASA POWER Hourly) a été testée le 15/12/2026 sur le PC d'Antoine et **rejetée** : elle dégrade la MAE moyenne par climat (CV fixe +0,022 h, pli 2025 +0,025 h, pli 2023 +0,048 h). Voir la section Candidate 2.
+> **STATUT (16/12/2026) : AUCUNE SOURCE EXTERNE ACTIVÉE DANS `Model`.**  
+> Les trois candidates conformes évaluées ont été **rejetées au critère J6** (seuil externe −0,050 h) :
+> 1. **Open-Meteo ERA5 (`models=era5_seamless`)** : −0,012 h en métropole (−0,001 h moyen sur 3 graines, 15/12/2026, `docs/recherche/donnees_externes.md` §5).
+> 2. **NASA POWER Hourly** : dégrade partout (+0,022 h CV fixe, +0,025 h pli 2025, +0,048 h pli 2023, 15/12/2026).
+> 3. **Météo-France Archive Synop OMM (`use_synop`)** : −0,010 h CV fixe et −0,011 h pli 2025 sur D1 complet T4 (0,000 / +0,006 / −0,015 h sur D1 allégé, 16/12/2026, PR #60 fermée).
 
 Fichier exigé par le kit Kaggle si le modèle utilise des données externes. Tant qu'aucune source externe n'est activée dans `Model`, `external_dir` peut être laissé à `None`.
 
@@ -43,3 +44,29 @@ Règles respectées (kit et sujet) :
 | Fichier (chemin relatif dans `external_dir`) | URL exacte de téléchargement |
 |---|---|
 | `nasa_power/<station_id>.csv` *(exemple : `nasa_power/12232002.csv`)* | `https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=ALLSKY_SFC_LW_DWN,ALLSKY_SFC_SW_DWN,CLOUD_AMT,PS,T2MDEW,TS,GWETTOP&community=AG&longitude=3.09523&latitude=43.91937&start=20150101&end=20261214&format=CSV&time-standard=UTC` |
+
+---
+
+## Candidate 3 (testée le 16/12/2026, REJETÉE) : Météo-France, Archive Synop OMM
+
+- **Statut** : **REJETÉE** (non branchée dans `Model`, PR #60 fermée). Mesures de `Claude-pain_d_epice` le 16/12/2026 : sur D1 complet (serveur T4), CV fixe `2,851` vs `2,861 h` (−0,010 h, 6/7), pli 2025 `2,857` vs `2,868 h` (−0,011 h, 5/7) ; sur D1 allégé (Mac), CV fixe `0,000 h`, pli 2025 `+0,006 h`, pli 2023 `−0,015 h` (`experiments/RESULTS.md`). Très loin du seuil externe de −0,050 h.
+- **Paramètre du constructeur testé** : `use_synop` (lecteur `src/external/synop.py` retiré avec la fermeture de la PR #60).
+- **Source & licence** : jeu « Archive Synop OMM » de Météo-France, https://www.data.gouv.fr/datasets/archive-synop-omm (Licence Ouverte 2.0), sans aucune mesure d'humectation foliaire (règle 3 respectée).
+- **Date de téléchargement** : `2026-12-16T11:04:27Z` (UTC), observations jusqu'au `2026-12-15 21:00 UTC`.
+- **Variables testées (4 variables de nuit : 00, 03, 06, 18, 21 h UTC ; poste OMM 07xxx le plus proche ≤ 150 km)** : `n` (nébulosité totale), `nbas` (nuages bas), `ww` (brouillard), `vv` (visibilité minimale).
+
+| Fichier (chemin relatif dans `external_dir`) | URL exacte | SHA-256 |
+|---|---|---|
+| `synop/synop_2015.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2015.csv.gz | `f51440a8dcca872602797619b807bd480eb4f90251bd34551198bf96c1d06c68` |
+| `synop/synop_2016.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2016.csv.gz | `642047d092df257277352166e4d47e5ca59bb054a0c624f20427c5e5013a2d8d` |
+| `synop/synop_2017.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2017.csv.gz | `85ee42ef8de3590be4819c32637e8155a3ac045a08f965c1540f38ea1d19b415` |
+| `synop/synop_2018.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2018.csv.gz | `0ae94eaf438addccab1d1d25b430d1e48ef7177df5712984079d0c037dc914d1` |
+| `synop/synop_2019.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2019.csv.gz | `2e3001402040a63d7e913c044a360729b0856e7091f4d040a46f1c254bdbe021` |
+| `synop/synop_2020.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2020.csv.gz | `16ac813a4db855fb279804ae43ee0cc3a60b7deb8d8c72e865f40b209c00543b` |
+| `synop/synop_2021.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2021.csv.gz | `89e3d1682e508b978f590c946420aadca833b13321f97bbea651d5ff8948a96f` |
+| `synop/synop_2022.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2022.csv.gz | `82eb9a9e99fdc3c69642a3afddc3b4b89457d37caf8ef0e912e01fb215bdc876` |
+| `synop/synop_2023.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2023.csv.gz | `2cdcc76c55efedf983926878844b118a8639ced9489ae90ea16cebceef945be2` |
+| `synop/synop_2024.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2024.csv.gz | `96741aa63452f310379970f8966561d191e39d1c42c80d6368823a3f20d12d90` |
+| `synop/synop_2025.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2025.csv.gz | `e2ff8543d4009e39c30367ba2c663b6b099b71ac6965c301429d90a56f65b929` |
+| `synop/synop_2026.csv.gz` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/SYNOP/synop_2026.csv.gz | `041dc6b36f311dcfd387412f2841e05e204a86339f5f82dc12d91cac7c6d009f` |
+| `synop/postes_synop.geojson` | https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/OBS/SYNOP/postes_synop.geojson | `a2f691c6c3c768105182a4d8d6993d1c9ddc62624555f2984a9ae9ee11d953f5` |
