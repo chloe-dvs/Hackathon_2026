@@ -42,6 +42,9 @@ from .features import (
     bloc_rupture_continue,
 )
 from .rules import assert_training_allowed
+from .external.synop import variables_synop
+from .features.decalages import ajouter_decalages
+from .selection import choisir_colonnes
 
 MAX_HOURS = 24.0
 OUTREMER_MAX_LONGITUDE = -30.0  # Guyane et Guadeloupe : longitude < -30
@@ -114,6 +117,13 @@ class Model:
         l2_regularization: float = 1.0,
         max_features: float = 0.7,
         early_stopping: bool | str = False,
+        use_decalages: bool = True,
+        decalages: tuple = (1, 2, 3, -1),
+        use_selection: bool = True,
+        selection_part_gain: float = 0.995,
+        selection_max: int = 400,
+        use_synop: bool = True,
+        synop_complet: bool = True,
     ):
         # Blocs de variables horaires et nettoyage de la cible (Claude-pain_d_epice) : un booléen
         # chacun, True par défaut, pour l'étude d'ablation (run.py --params '{"use_x": false}').
@@ -215,6 +225,19 @@ class Model:
         self.l2_regularization = l2_regularization
         self.max_features = max_features
         self.early_stopping = early_stopping
+        # Passé / futur proches en colonnes (src/features/decalages.py, conseil du professeur, 17/12) :
+        # chaque variable du modèle journalier aux jours t-1, t-2, t-3 et t+1 de la même station.
+        self.use_decalages = use_decalages
+        self.decalages = tuple(decalages)
+        # Réduction de dimension par l'arbre (src/selection.py) : boosting rapide sur toutes les colonnes,
+        # on garde celles qui font selection_part_gain du gain cumulé (au plus selection_max). Appris dans fit.
+        self.use_selection = use_selection
+        self.selection_part_gain = selection_part_gain
+        self.selection_max = selection_max
+        # Source externe SYNOP OMM (src/external/synop.py, external_data.md) ; synop_complet : chaque
+        # observation de 3 h en colonne (l'arbre choisit) au lieu des 4 variables de nuit.
+        self.use_synop = use_synop
+        self.synop_complet = synop_complet
 
     # Blocs de variables (src/features/, Claude-pain_d_epice) : (nom du booléen, fonction).
     # Une fonction bloc(daily, hourly) -> DataFrame de nouvelles colonnes, même index que daily
@@ -255,17 +278,24 @@ class Model:
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
         raw = self.ecreter_hr(read_dir(train_dir, for_training=True))
-        daily = add_blocks(raw, self._blocks())
+        daily = self.ajouter_externes(add_blocks(raw, self._blocks()), external_dir)
         return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
         raw = self.ecreter_hr(read_dir(test_dir, for_training=False))
-        X = add_blocks(raw, self._blocks()).drop(columns=[TARGET], errors="ignore")
+        X = self.ajouter_externes(add_blocks(raw, self._blocks()), external_dir).drop(columns=[TARGET], errors="ignore")
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
             "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
             "dh": self.predict_frame(X, hourly=raw.hourly),
         })
+
+    def ajouter_externes(self, daily: pd.DataFrame, external_dir: str | None) -> pd.DataFrame:
+        """Variables des sources externes activées (lues brutes dans external_dir, NaN si absentes)."""
+        if getattr(self, "use_synop", False) and external_dir is not None:
+            sy = variables_synop(daily, external_dir, bool(getattr(self, "synop_complet", False)))
+            daily = pd.concat([daily.drop(columns=sy.columns, errors="ignore"), sy], axis=1)
+        return daily
 
     HR_JOURNALIERES = ("um", "un", "ux")
 
@@ -292,6 +322,8 @@ class Model:
         doy = pd.to_datetime(X[self.date_col]).dt.day_of_year.to_numpy()
         feats["doy_sin"] = np.sin(2 * np.pi * doy / 365.25)
         feats["doy_cos"] = np.cos(2 * np.pi * doy / 365.25)
+        if getattr(self, "use_decalages", False):
+            feats = ajouter_decalages(feats, X["station_id"], X[self.date_col], tuple(self.decalages))
         return feats
 
     def _apply_target_weights(self, X: pd.DataFrame, y: pd.Series, hourly) -> tuple[pd.Series, pd.Series]:
@@ -419,10 +451,18 @@ class Model:
                     rupture_continue=self.use_rupture_continue or d1_canaux,
                 )
                 X = reseau.joindre(X, self.reseau_.fit_hors_pli(hourly, X.loc[keep].assign(**{TARGET: y[keep]})))
-        feats = self._features(X.loc[keep])
+        # Variables calculées sur toutes les lignes (les décalages voient aussi les jours sans dh), puis
+        # restreintes aux lignes d'entraînement.
+        feats = self._features(X).loc[keep]
         # Une colonne entièrement vide fait planter le binning de scikit-learn : on l'écarte
         # (cas d'une variable absente de toutes les stations d'un pli).
         feats = feats.loc[:, feats.notna().any()]
+        sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()
+        self.colonnes_avant_selection_ = feats.shape[1]
+        if getattr(self, "use_selection", False):
+            garde = choisir_colonnes(feats, y[keep].to_numpy(), sample_weight, self.random_state,
+                                     float(self.selection_part_gain), int(self.selection_max))
+            feats = feats[garde]
         self.feature_names_ = list(feats.columns)
         regresseur, extra = HistGradientBoostingRegressor, {}
         if getattr(self, "use_deux_etages", False):
@@ -432,7 +472,6 @@ class Model:
         self.regressor_ = regresseur(
             loss="absolute_error", random_state=self.random_state, **extra, **self.hyperparametres()
         )
-        sample_weight = None if (weights[keep] == 1).all() else weights[keep].to_numpy()
         self.regressor_.fit(feats, y[keep].to_numpy(), sample_weight=sample_weight)
         self.ensemble_ = None
         if getattr(self, "use_ensemble", False):   # médiane avec LightGBM, XGBoost, CatBoost (D1)
