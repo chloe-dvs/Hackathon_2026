@@ -121,7 +121,7 @@ def test_hr_plafond_ecrete_u_et_defaut_inchange(kit_d1):
 
 def test_moyenne_de_graines(kit_d1):
     train, test = kit_d1
-    params = dict(use_reseau_horaire=False, use_ensemble=False)
+    params = dict(use_reseau_horaire=False, use_ensemble=False, use_melange_as1=False, use_hiver=False)
     m = Model(n_graines=3, random_state=7, **params).fit(str(train))
     assert [g.random_state for g in m.graines_] == [7, 8, 9]
     assert all(g.n_graines == 1 and g.graines_ is None for g in m.graines_)

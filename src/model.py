@@ -99,6 +99,10 @@ class Model:
         n_graines: int = 1,
         reseau_canaux_d1: bool = False,
         use_transitions: bool = False,
+        use_melange_as1: bool = True,
+        poids_as1: float = 0.3,
+        use_hiver: bool = True,
+        decalage_hiver: float = 0.83,
         poids_transitions: float = 0.5,
         n_plis_transitions: int = 4,
         hp_transitions: dict | None = None,
@@ -195,6 +199,14 @@ class Model:
         # Défaut False (17/12) : AS1 fait 2,51531 au public contre 2,48444 pour D3 ; D3 reste la version retenue.
         self.use_transitions = use_transitions
         self.poids_transitions = poids_transitions
+        # Version finale (17/12) : mélange (1 - poids_as1) x D3 + poids_as1 x AS1 (AS1 = D3 empilé
+        # avec les transitions, mélangé à 0,5 avec leur médiane), puis décalage d'hiver en dur.
+        # Le décalage vient de sondes Kaggle autorisées à l'oral le 15/12 (paramètre global unique,
+        # tracé dans docs/SOUMISSIONS.md). Appliqués seulement par fit() et predict().
+        self.use_melange_as1 = use_melange_as1
+        self.poids_as1 = poids_as1
+        self.use_hiver = use_hiver
+        self.decalage_hiver = decalage_hiver
         self.n_plis_transitions = n_plis_transitions
         self.hp_transitions = hp_transitions   # hyperparamètres XGBoost des transitions (None : ceux d'AS1)
         # Poids des années anciennes pour les transitions seulement (None : ceux du modèle journalier,
@@ -256,7 +268,20 @@ class Model:
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
         raw = self.ecreter_hr(read_dir(train_dir, for_training=True))
         daily = add_blocks(raw, self._blocks())
-        return self.fit_frame(daily.drop(columns=[TARGET]), daily[TARGET], hourly=raw.hourly)
+        X, y = daily.drop(columns=[TARGET]), daily[TARGET]
+        self.as1_ = None
+        self.fit_frame(X, y, hourly=raw.hourly)
+        if getattr(self, "use_melange_as1", False):
+            start = time.time()
+            noms = set(inspect.signature(Model.__init__).parameters)
+            params = {**{k: v for k, v in self._params_init().items() if k in noms},
+                      "use_melange_as1": False, "use_hiver": False, "use_transitions": True}
+            self.as1_ = Model(**params).fit_frame(X, y, hourly=raw.hourly)
+            self.fit_seconds_ = getattr(self, "fit_seconds_", 0.0) + time.time() - start
+            if self.fit_seconds_ > TRAINING_BUDGET_SECONDS:
+                warnings.warn(f"Budget d'entraînement de 6 h dépassé : {self.fit_seconds_:.0f} s",
+                              RuntimeWarning, stacklevel=2)
+        return self
 
     def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
         raw = self.ecreter_hr(read_dir(test_dir, for_training=False))
@@ -264,8 +289,21 @@ class Model:
         return pd.DataFrame({
             "station_id": X["station_id"].to_numpy(),
             "date": pd.to_datetime(X[self.date_col]).dt.strftime("%Y-%m-%d").to_numpy(),
-            "dh": self.predict_frame(X, hourly=raw.hourly),
+            "dh": self.finaliser(X, raw.hourly),
         })
+
+    def finaliser(self, X: pd.DataFrame, hourly) -> np.ndarray:
+        """Prédiction finale : D3, mélange avec AS1, puis décalage d'hiver, écrêtée à [0, 24]."""
+        pred = self.predict_frame(X, hourly=hourly)
+        as1 = getattr(self, "as1_", None)
+        if as1 is not None:
+            w = float(self.poids_as1)
+            pred = np.clip((1 - w) * pred + w * as1.predict_frame(X, hourly=hourly), 0.0, MAX_HOURS)
+        if getattr(self, "use_hiver", False) and float(self.decalage_hiver) != 0.0:
+            mois = pd.to_datetime(X[self.date_col]).dt.month.to_numpy()
+            hiver = np.isin(mois, (11, 12, 1, 2, 3))
+            pred = np.clip(pred + float(self.decalage_hiver) * hiver, 0.0, MAX_HOURS)
+        return pred
 
     HR_JOURNALIERES = ("um", "un", "ux")
 
@@ -345,7 +383,7 @@ class Model:
         self.transitions_ = None
         if int(getattr(self, "n_graines", 1)) > 1:
             # Un modèle complet par graine, tous appris sur les mêmes données de fit.
-            base = {**self._params_init(), "n_graines": 1}
+            base = {**self._params_init(), "n_graines": 1, "use_melange_as1": False, "use_hiver": False}
             self.graines_ = [
                 type(self)(**{**base, "random_state": self.random_state + k}).fit_frame(X, y, hourly=hourly)
                 for k in range(int(self.n_graines))
