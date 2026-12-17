@@ -34,8 +34,8 @@ def _test_frame(m: Model, test_dir: str):
     return add_blocks(raw, m._blocks()).drop(columns=[TARGET], errors="ignore"), raw.hourly
 
 
-def test_actif_par_defaut_et_desactivable(kit):
-    assert Model().use_transitions is True and Model().poids_transitions == 0.5   # contribution : True par défaut
+def test_inactif_par_defaut_et_desactivable(kit):
+    assert Model().use_transitions is False and Model().poids_transitions == 0.5   # D3 reste la version retenue (17/12)
     m = Model(**BASE, use_transitions=False).fit(kit[0])
     assert m.transitions_ is None
     assert not set(transitions.COLONNES_JOUR) & set(m.feature_names_)
