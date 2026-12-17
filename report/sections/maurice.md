@@ -14,7 +14,7 @@
 
 **Autres modèles écartés** (même validation, poids appris ≈ 0 ou recul) : GPBoost avec effet aléatoire par station, EBM, ExtraTrees empilés, CatBoost seul (+0,010 h), contraintes monotones (+0,008 à +0,019 h) ; le gradient boosting reste le meilleur choix pour des stations nouvelles.
 
-**Fiabilité.** Garde-fou bloquant dans `fit` (stations et années de test, `src/rules.py`), tests `pytest` (interface du kit, refus des données interdites, format de sortie). Sur le GPU T4 des conteneurs, XGBoost 3.x plante à l'allocation mémoire (`cuMemCreate`) : `src/gpu.py` teste le GPU dans un sous-processus et bascule sur CPU, sans changer le modèle. Temps de `fit` complet de D3 : 2 203 s sur GPU (RTX 5070) ; **[CPU 4 cœurs : mesure en cours]**, sous le budget de 6 h.
+**Fiabilité.** Garde-fou bloquant dans `fit` (stations et années de test, `src/rules.py`), tests `pytest` (interface du kit, refus des données interdites, format de sortie). Sur le GPU T4 des conteneurs, XGBoost 3.x plante à l'allocation mémoire (`cuMemCreate`) : `src/gpu.py` teste le GPU dans un sous-processus et bascule sur CPU, sans changer le modèle. Temps de `fit` complet de D3 : 2 203 s sur GPU (RTX 5070) ; sur CPU seul (Xeon 2,1 GHz, 4 cœurs, XGBoost et torch sur CPU), 1 h 16 par graine (horaire v2 28 min, réseau 40 min, journalier et ensemble 6 min), soit environ 4 h pour 3 graines, sous le budget de 6 h.
 
 ## 4. Validation et résultats
 
